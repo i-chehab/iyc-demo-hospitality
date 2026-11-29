@@ -14,3 +14,4 @@ renders/
 .env*
 .DS_Store
 .vscode/
+scripts/_*.tmp.mjs
