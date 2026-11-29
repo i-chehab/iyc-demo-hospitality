@@ -1,0 +1,147 @@
+#!/usr/bin/env node
+/**
+ * Builds responsive production images from the raw Blender renders.
+ *
+ *   node scripts/build-images.mjs [renderDir]
+ *
+ * renderDir defaults to ./renders and must contain hero-day.png, hero-night.png,
+ * suite.png and dining.png (see scripts/blender/render-all.sh). Missing renders are
+ * replaced by an honest, clearly-labelled gradient placeholder so the site never
+ * ships a broken image.
+ *
+ * Output: public/images/<name>-<width>.<avif|webp|jpg>, public/og/*.jpg and
+ * src/generated/images.ts (dimensions, widths, average colour, tiny blurred placeholder).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const RENDERS = path.resolve(process.argv[2] ?? path.join(ROOT, "renders"));
+const OUT = path.join(ROOT, "public", "images");
+const OG = path.join(ROOT, "public", "og");
+const MANIFEST = path.join(ROOT, "src", "generated", "images.ts");
+
+/**
+ * name, source render, crop (centre x/y and width as fractions of the source, target aspect), widths.
+ * A crop of null keeps the whole frame.
+ */
+const JOBS = [
+  { name: "hero-day", src: "hero-day", crop: null, widths: [640, 1024, 1600, 2400] },
+  { name: "hero-night", src: "hero-night", crop: null, widths: [640, 1024, 1600, 2400] },
+  { name: "hero-day-portrait", src: "hero-day", crop: { cx: 0.44, cy: 0.5, h: 1, aspect: 4 / 5 }, widths: [480, 800, 1152] },
+  { name: "hero-night-portrait", src: "hero-night", crop: { cx: 0.44, cy: 0.5, h: 1, aspect: 4 / 5 }, widths: [480, 800, 1152] },
+  { name: "suite", src: "suite", crop: null, widths: [640, 1024, 1600, 1920] },
+  { name: "dining", src: "dining", crop: null, widths: [640, 1024, 1600, 1920] },
+  { name: "room-terrace", src: "hero-day", crop: { cx: 0.25, cy: 0.52, h: 0.62, aspect: 4 / 3 }, widths: [480, 800, 1200] },
+  { name: "room-sea-suite", src: "suite", crop: { cx: 0.52, cy: 0.5, h: 0.92, aspect: 4 / 3 }, widths: [480, 800, 1200] },
+  { name: "room-cliff-suite", src: "hero-night", crop: { cx: 0.36, cy: 0.5, h: 0.7, aspect: 4 / 3 }, widths: [480, 800, 1200] },
+  { name: "room-villa", src: "dining", crop: { cx: 0.42, cy: 0.52, h: 0.9, aspect: 4 / 3 }, widths: [480, 800, 1200] },
+  { name: "detail-arches", src: "hero-day", crop: { cx: 0.17, cy: 0.33, h: 0.62, aspect: 4 / 5 }, widths: [480, 800, 1100] },
+  { name: "detail-table", src: "dining", crop: { cx: 0.3, cy: 0.66, h: 0.6, aspect: 1 }, widths: [480, 800] },
+];
+
+const QUALITY = { avif: 52, webp: 74, jpg: 78 };
+
+function placeholderSvg(label, w = 1920, h = 1080) {
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#c9d6dc"/><stop offset="0.55" stop-color="#e9dfd0"/><stop offset="1" stop-color="#8a9da3"/></linearGradient></defs>
+  <rect width="100%" height="100%" fill="url(#g)"/>
+  <text x="50%" y="50%" font-family="sans-serif" font-size="${Math.round(w / 40)}" fill="#33444a" text-anchor="middle">
+    Placeholder — render "${label}" unavailable</text></svg>`);
+}
+
+async function loadSource(name) {
+  const file = path.join(RENDERS, `${name}.png`);
+  if (fs.existsSync(file)) return { img: sharp(file), placeholder: false };
+  console.warn(`! missing ${file} — using labelled placeholder`);
+  const w = name.startsWith("hero") ? 2560 : 1920;
+  const h = Math.round((w * 9) / 16);
+  return { img: sharp(placeholderSvg(name, w, h)).png(), placeholder: true };
+}
+
+function cropBox(meta, crop) {
+  if (!crop) return { left: 0, top: 0, width: meta.width, height: meta.height };
+  let height = Math.round(meta.height * crop.h);
+  let width = Math.round(height * crop.aspect);
+  if (width > meta.width) {
+    width = meta.width;
+    height = Math.round(width / crop.aspect);
+  }
+  const left = Math.min(meta.width - width, Math.max(0, Math.round(meta.width * crop.cx - width / 2)));
+  const top = Math.min(meta.height - height, Math.max(0, Math.round(meta.height * crop.cy - height / 2)));
+  return { left, top, width, height };
+}
+
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  fs.mkdirSync(OG, { recursive: true });
+  fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });
+  const manifest = {};
+  const cache = new Map();
+  let bytes = 0;
+
+  for (const job of JOBS) {
+    if (!cache.has(job.src)) {
+      const { img, placeholder } = await loadSource(job.src);
+      const buf = await img.toBuffer();
+      cache.set(job.src, { buf, meta: await sharp(buf).metadata(), placeholder });
+    }
+    const { buf, meta, placeholder } = cache.get(job.src);
+    const box = cropBox(meta, job.crop);
+    const base = sharp(buf).extract(box);
+    const widths = job.widths.filter((w) => w <= box.width);
+    if (!widths.includes(Math.min(box.width, job.widths.at(-1)))) widths.push(Math.min(box.width, job.widths.at(-1)));
+
+    for (const w of widths) {
+      const resized = base.clone().resize({ width: w, withoutEnlargement: true });
+      for (const [fmt, q] of Object.entries(QUALITY)) {
+        const file = path.join(OUT, `${job.name}-${w}.${fmt}`);
+        const pipe = fmt === "avif" ? resized.clone().avif({ quality: q, effort: 6 }) : fmt === "webp" ? resized.clone().webp({ quality: q }) : resized.clone().jpeg({ quality: q, mozjpeg: true, progressive: true });
+        await pipe.toFile(file);
+        bytes += fs.statSync(file).size;
+      }
+    }
+    const tiny = await base.clone().resize(24).blur(0.6).webp({ quality: 40 }).toBuffer();
+    const { dominant } = await base.clone().stats();
+    const hex = "#" + [dominant.r, dominant.g, dominant.b].map((v) => v.toString(16).padStart(2, "0")).join("");
+    manifest[job.name] = {
+      width: box.width,
+      height: box.height,
+      widths: widths.sort((a, b) => a - b),
+      color: hex,
+      placeholder: `data:image/webp;base64,${tiny.toString("base64")}`,
+      isPlaceholder: placeholder,
+    };
+    console.log(`✓ ${job.name} ${box.width}x${box.height} → ${widths.join(", ")}`);
+  }
+
+  // Social preview (local, 1200x630)
+  const hero = cache.get("hero-day");
+  const ogBox = cropBox(hero.meta, { cx: 0.46, cy: 0.5, h: 1, aspect: 1200 / 630 });
+  await sharp(hero.buf).extract(ogBox).resize(1200, 630).jpeg({ quality: 80, mozjpeg: true }).toFile(path.join(OG, "aelvora-og.jpg"));
+  console.log("✓ og/aelvora-og.jpg");
+
+  const ts = `/* Generated by scripts/build-images.mjs — do not edit by hand. */
+export interface ImageEntry {
+  width: number;
+  height: number;
+  widths: number[];
+  color: string;
+  placeholder: string;
+  isPlaceholder: boolean;
+}
+
+export const IMAGES = ${JSON.stringify(manifest, null, 2)} as const satisfies Record<string, ImageEntry>;
+
+export type ImageName = keyof typeof IMAGES;
+`;
+  fs.writeFileSync(MANIFEST, ts);
+  console.log(`wrote ${path.relative(ROOT, MANIFEST)}; image bytes ${(bytes / 1024 / 1024).toFixed(2)} MB`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
