@@ -32,7 +32,7 @@ export function Booking({ locale, copy, rooms }: Props) {
   const [done, setDone] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
-  const firstRender = useRef(true);
+  const focusOnStep = useRef(false);
 
   // Restore from the URL once on the client (static export: no server-side query access).
   useEffect(() => {
@@ -56,12 +56,10 @@ export function Booking({ locale, copy, rooms }: Props) {
     window.history.replaceState(null, "", url);
   }, [state, hydrated]);
 
-  // Move focus to the step heading when the step changes (not on first paint).
+  // Move focus to the step heading after a visitor-initiated step change (never on page load).
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (!focusOnStep.current) return;
+    focusOnStep.current = false;
     headingRef.current?.focus();
   }, [state.step, done]);
 
@@ -70,7 +68,10 @@ export function Booking({ locale, copy, rooms }: Props) {
   const q = useMemo(() => (today ? quote(state, today) : null), [state, today]);
 
   const update = (patch: Partial<BookingState>) => setState((s) => ({ ...s, ...patch }));
-  const go = (step: Step) => update({ step });
+  const go = (step: Step) => {
+    focusOnStep.current = true;
+    update({ step });
+  };
 
   const showStayErrors = attempted[1] || (state.checkIn !== "" && state.checkOut !== "");
   const visibleStayErrors = useMemo(
@@ -193,7 +194,10 @@ export function Booking({ locale, copy, rooms }: Props) {
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            if (state.step === 4) setDone(refCode());
+            if (state.step === 4) {
+              focusOnStep.current = true;
+              setDone(refCode());
+            }
             else next();
           }}
         >
