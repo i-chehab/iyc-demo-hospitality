@@ -616,9 +616,17 @@ main:focus {
 .hero__scrim {
   position: absolute;
   inset: 0;
+  --scrim-side: 90deg;
   background:
-    linear-gradient(180deg, rgba(10, 20, 26, 0.45) 0%, rgba(10, 20, 26, 0) 22%),
-    linear-gradient(0deg, rgba(10, 20, 26, 0.78) 0%, rgba(10, 20, 26, 0.35) 38%, rgba(10, 20, 26, 0) 62%);
+    linear-gradient(180deg, rgba(10, 20, 26, 0.55) 0%, rgba(10, 20, 26, 0) 24%),
+    linear-gradient(var(--scrim-side), rgba(10, 20, 26, 0.62) 0%, rgba(10, 20, 26, 0.38) 38%, rgba(10, 20, 26, 0) 62%),
+    linear-gradient(0deg, rgba(10, 20, 26, 0.7) 0%, rgba(10, 20, 26, 0.25) 38%, rgba(10, 20, 26, 0) 62%);
+}
+[dir="rtl"] .hero__scrim {
+  --scrim-side: 270deg;
+}
+.hero__content .eyebrow {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
 }
 .hero__content {
   padding-bottom: 28px;
