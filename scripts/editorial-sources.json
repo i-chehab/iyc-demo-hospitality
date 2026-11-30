@@ -1,0 +1,15 @@
+{
+  "_comment": "Owner-supplied AI-generated editorial concept images (ChatGPT image generation, generation date reported by the owner as 2026-11-30). Delivered as D06_AELVORA_Images.zip. The PNGs are not committed: place them in ./editorial-src/ and run `node scripts/build-editorial-images.mjs`. Hashes are verified before encoding. scripts/build-images.mjs refuses these files so they can never overwrite the CGI renders.",
+  "archive": {
+    "name": "D06_AELVORA_Images.zip",
+    "sha256": "eb9ab6c5f0361defe9e4a90df434480a55bc7b4a186f3a9c59aec3e1fa0bfddf",
+    "bytes": 13066260
+  },
+  "sources": {
+    "hero-day": { "file": "hero-day.png", "width": 1672, "height": 941, "sha256": "ed3a39c88b17a3ed691ca9c9b7a35d5ae87b3917a4cea90c0102984079b61398" },
+    "hero-night": { "file": "hero-night.png", "width": 1672, "height": 941, "sha256": "4b01b34de0a00b9027ee0fb6ab9e0a50f09ca25315bdbef6417c5968ec75fc48" },
+    "suite": { "file": "suite.png", "width": 1671, "height": 941, "sha256": "dd08cb0825c7949db61c1438dba48495df7f06f5410f1596563d179256da1007" },
+    "villa-dusk": { "file": "villa-dusk.png", "width": 1672, "height": 941, "sha256": "d0ff6a2163e9f3f225c1d8fa8268ee2c8561cc6995dc19a2318c9b5cb2c7c5a4" },
+    "dining": { "file": "dining.png", "width": 1671, "height": 941, "sha256": "1ac8ea280ab2b1c168b7bf001ab8c8c771daf2a6ea9dec6a88648170458789e2" }
+  }
+}

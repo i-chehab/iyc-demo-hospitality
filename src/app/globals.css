@@ -322,6 +322,9 @@ main:focus {
 /* ---------------------------------------------------------- disclosure + header */
 
 .disclosure {
+  /* System fonts only: no webfont swap, so the bar never re-wraps after load and pushes the hero down
+     (the image-labelling sentence made the text long enough to wrap differently in fallback vs webfont). */
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Tahoma, sans-serif;
   background: var(--night);
   color: #e9e2d6;
   font-size: 0.8125rem;
@@ -590,6 +593,13 @@ main:focus {
   padding: 2px 8px;
   border-radius: 999px;
 }
+/* "AI concept" label for owner-supplied AI-generated editorial images (never on CGI renders) */
+.cgi-chip--ai {
+  letter-spacing: 0.04em;
+}
+:lang(ar) .cgi-chip {
+  letter-spacing: 0;
+}
 .cgi-chip--inline {
   position: static;
   display: inline-block;
@@ -632,6 +642,54 @@ main:focus {
 }
 .hero[data-mode="night"] .hero__layer--day {
   opacity: 0;
+}
+/* AI editorial image on top in Day. Going to Blue hour it cuts out quickly, then the matched CGI
+   pair cross-fades; going back, the CGI pair cross-fades first and the editorial image returns after. */
+.hero__layer--editorial {
+  transition: opacity 0.3s var(--ease) 1.1s;
+}
+.hero[data-mode="night"] .hero__layer--editorial {
+  opacity: 0;
+  transition-delay: 0s;
+}
+.hero[data-mode="night"] .hero__layer--night,
+.hero[data-mode="night"] .hero__layer--day {
+  transition-delay: 0.3s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero__layer {
+    transition-delay: 0s !important;
+  }
+}
+/* The AI image is brighter than the CGI render behind the headline; this extra reading scrim
+   belongs to the editorial layer, so it fades out with it and the CGI states are unchanged. */
+.hero__layer--editorial::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(10, 20, 26, 0.52) 0%, rgba(10, 20, 26, 0.42) 38%, rgba(10, 20, 26, 0) 62%);
+}
+[dir="rtl"] .hero__layer--editorial::after {
+  background: linear-gradient(270deg, rgba(10, 20, 26, 0.52) 0%, rgba(10, 20, 26, 0.42) 38%, rgba(10, 20, 26, 0) 62%);
+}
+@media (max-width: 900px) {
+  .hero__layer--editorial::after,
+  [dir="rtl"] .hero__layer--editorial::after {
+    background: linear-gradient(0deg, rgba(10, 20, 26, 0.4) 0%, rgba(10, 20, 26, 0.38) 55%, rgba(10, 20, 26, 0) 88%);
+  }
+}
+/* image labels: a shorter wording on narrow screens so the badge stays on one line */
+.cgi-badge__short {
+  display: none;
+}
+@media (max-width: 480px) {
+  .cgi-badge__long {
+    display: none;
+  }
+  .cgi-badge__short {
+    display: inline;
+  }
 }
 .hero__scrim {
   position: absolute;

@@ -202,19 +202,21 @@ test.describe("journeys", () => {
   test("gallery page filters by category and the lightbox follows the filter", async ({ page }) => {
     await page.goto("/en/gallery/");
     const items = page.locator(".gallery__item");
-    await expect(items).toHaveCount(13);
+    // 13 CGI renders + 5 labelled AI concept images (one of them in Dining)
+    await expect(items).toHaveCount(18);
     await page.getByRole("button", { name: "Dining", exact: true }).click();
     await expect(page.getByRole("button", { name: "Dining", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(items).toHaveCount(3);
-    await expect(page.locator(".gallery__count")).toHaveText("3 images");
+    await expect(items).toHaveCount(4);
+    await expect(page.locator(".gallery__count")).toHaveText("4 images");
     await page.getByRole("button", { name: /View larger: The long table, late afternoon/ }).click();
     const dialog = page.getByRole("dialog", { name: "Image viewer" });
-    await expect(dialog).toContainText("Image 1 of 3");
+    await expect(dialog).toContainText("Image 1 of 4");
     await page.keyboard.press("ArrowLeft");
-    await expect(dialog).toContainText("Image 3 of 3");
+    await expect(dialog).toContainText("Image 4 of 4");
+    await expect(dialog).toContainText("AI concept");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "All", exact: true }).click();
-    await expect(items).toHaveCount(13);
+    await expect(items).toHaveCount(18);
   });
 
   test("room page gallery opens every image of that room", async ({ page }) => {

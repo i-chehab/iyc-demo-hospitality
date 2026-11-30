@@ -15,7 +15,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const p = getPages(locale);
   return (
     <ModeProvider>
-      <Hero locale={locale} hero={d.hero} quick={d.quick} mode={p.mode} cgi={d.cgi} />
+      <Hero locale={locale} hero={d.hero} quick={d.quick} mode={p.mode} cgi={d.cgi} ai={d.aiConcept} aiShort={d.aiConceptShort} />
       <Intro locale={locale} />
       <Rooms locale={locale} />
       <Feature id="home-dining" image="dining-night" alt={p.dining.heroAlt} eyebrow={p.home.diningEyebrow} title={p.home.diningTitle} tone="sand">

@@ -46,3 +46,13 @@ generate so the site can be upgraded without code changes.
 | 3, 4 (blue hour), 5, 7 (blue hour), 8, 9 | New v2 CGI renders from `scripts/blender/aelvora.py`. Coherent, labelled CGI, not photo-real. |
 | 6 | v2 CGI render that re-uses the plunge-terrace set from the opposite side at blue hour — acceptable as an illustration, but a dedicated villa scene is still needed. |
 | 10 | Not produced; room galleries use 2–3 images each (crops of the parent renders where needed). |
+
+### Owner-supplied AI editorial concepts (2026-11-30)
+
+Five AI-generated images (ChatGPT image generation, owner-supplied) were integrated as **separately labelled
+editorial concepts**, not as replacements for the shots above: `hero-day` (home hero, Day state), `villa-dusk`
+(villa page and card), `dining` (dining feature) and, in the gallery only, `hero-night` and `suite`. They
+are 1671–1672 × 941 px, below the delivery sizes above, and do not meet the model-exact requirements of
+this brief (e.g. `hero-night` is not the same camera as `hero-day`; `suite` shows stone walls, a limestone
+floor and a private pool rather than the Sea Suite's cotto floor and arch). The CGI renders remain the
+reference for shots 1–9. See `docs/IMAGE_INTEGRATION_REPORT.md`.

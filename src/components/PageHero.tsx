@@ -1,4 +1,4 @@
-import type { ImageName } from "@/generated/images";
+import { isAiConcept, type AnyImageName } from "@/lib/images";
 import type { Locale } from "@/i18n";
 import { getPages } from "@/i18n";
 import { Picture } from "./Picture";
@@ -25,7 +25,7 @@ export function Breadcrumbs({ locale, items, light }: { locale: Locale; items: C
   );
 }
 
-/** Editorial page hero: full-bleed CGI image with a reading scrim, breadcrumbs, title and lede. */
+/** Editorial page hero: full-bleed CGI render or labelled AI concept image with a reading scrim, breadcrumbs, title and lede. */
 export function PageHero({
   locale,
   image,
@@ -38,7 +38,7 @@ export function PageHero({
   compact,
 }: {
   locale: Locale;
-  image: ImageName;
+  image: AnyImageName;
   alt: string;
   eyebrow?: string;
   title: string;
@@ -47,13 +47,23 @@ export function PageHero({
   children?: React.ReactNode;
   compact?: boolean;
 }) {
-  const cgi = getPages(locale).common.cgiNote;
+  const common = getPages(locale).common;
+  const ai = isAiConcept(image);
   return (
     <section className={`page-hero${compact ? " page-hero--compact" : ""}`} aria-labelledby="page-title">
       <div className="page-hero__media">
         <Picture name={image} alt={alt} sizes="100vw" priority />
         <div className="page-hero__scrim" aria-hidden="true" />
-        <p className="cgi-badge">{cgi}</p>
+        <p className="cgi-badge" data-kind={ai ? "ai" : "cgi"}>
+          {ai ? (
+            <>
+              <span className="cgi-badge__long">{common.aiNote}</span>
+              <span className="cgi-badge__short">{common.aiNoteShort}</span>
+            </>
+          ) : (
+            common.cgiNote
+          )}
+        </p>
       </div>
       <div className="container page-hero__content">
         <Breadcrumbs locale={locale} items={crumbs} light />

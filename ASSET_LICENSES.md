@@ -2,6 +2,8 @@
 
 Aelvora is a **fictional** resort created for an IYC concept demo. No photographs, stock imagery, scans,
 HDRIs, downloaded 3D models, textures or third-party brand assets are used anywhere in this repository.
+Imagery is either original CGI (below) or five owner-supplied AI-generated editorial concept images,
+each labelled as such on the site (see "AI-generated editorial concept images").
 
 ## CGI renders (`public/images/*`, `public/og/aelvora-og.jpg`)
 
@@ -22,7 +24,7 @@ HDRIs, downloaded 3D models, textures or third-party brand assets are used anywh
 * Everything in the scenes — architecture, pool, sea, terrain, trees, furniture, tableware — is built from code
   (bmesh primitives, modifiers, `mathutils.noise` terrain) and shaded with procedural Blender shader nodes
   (noise, voronoi, wave, brick, physical sky texture). No image textures are loaded.
-* All images are **computer-generated (CGI), not photographs**, and are labelled as such on the site.
+* All CGI images are **computer-generated renders, not photographs**, and are labelled "CGI" on the site.
 * Original work created for this repository; usable under the repository's terms by its owner.
 
 "Night" variants are **blue-hour** lighting (sun just below the horizon, practical lights on), not full
@@ -48,12 +50,42 @@ Blender itself is GPL-3.0 (the `bpy` wheel reports `License: GPL-3.0`). Our unde
 GPL covers Blender's code, not images rendered with it, and that the generator script in this repository
 is our own code. Please confirm against Blender's licensing page before relying on this commercially.
 
-## Image-generation services (not used)
+## AI-generated editorial concept images (`public/images/ai-*`)
+
+Five images supplied by the owner and approved by them for visual quality, integrated as **separately
+labelled editorial concept imagery**. They are not photographs, not model-exact renders of the Aelvora
+architecture and not real client work; the site labels each one "AI concept" / "AI-generated concept image"
+(Arabic: "مولّدة بالذكاء الاصطناعي") wherever it appears.
+
+* **Tool:** ChatGPT image generation (as reported by the owner). Prompts were not supplied with the files.
+* **Generation date:** 2026-11-30, as reported by the owner (not independently verifiable from the files).
+* **Delivery:** owner-supplied archive `D06_AELVORA_Images.zip` (13,066,260 bytes,
+  SHA-256 `eb9ab6c5f0361defe9e4a90df434480a55bc7b4a186f3a9c59aec3e1fa0bfddf`), uploaded to the build session.
+* **Licence / rights:** no licence, trademark or exclusive-rights claim is made here. Rights in the images
+  are whatever the generator's terms of use give the owner; confirm against those terms before any
+  commercial use outside this concept demo.
+* **Sources are not committed.** Put the PNGs in `editorial-src/` (git-ignored) and run
+  `node scripts/build-editorial-images.mjs`; it verifies each SHA-256 and size first. Hashes are recorded in
+  `scripts/editorial-sources.json`. `scripts/build-images.mjs` refuses these files, so the CGI pipeline can
+  never overwrite or relabel a CGI render with them.
+
+| Source (native px) | SHA-256 | Derivatives (AVIF/WebP/JPEG widths) | Placement |
+|---|---|---|---|
+| `hero-day.png` (1672×941) | `ed3a39c88b17a3ed691ca9c9b7a35d5ae87b3917a4cea90c0102984079b61398` | `ai-hero-day` 640/1024/1600; `ai-hero-day-portrait` (4:5 crop, 753×941) 480/753 | Home hero (Day state); gallery page |
+| `hero-night.png` (1672×941) | `4b01b34de0a00b9027ee0fb6ab9e0a50f09ca25315bdbef6417c5968ec75fc48` | `ai-hero-night` 640/1024/1600 | Gallery page only (a separate view, not the night state of the hero) |
+| `suite.png` (1671×941) | `dd08cb0825c7949db61c1438dba48495df7f06f5410f1596563d179256da1007` | `ai-suite` 640/1024/1600 | Gallery page only, as general suite imagery (not presented as the Sea Suite) |
+| `villa-dusk.png` (1672×941) | `d0ff6a2163e9f3f225c1d8fa8268ee2c8561cc6995dc19a2318c9b5cb2c7c5a4` | `ai-villa-dusk` 640/1024/1600; `ai-card-villa` (4:3 crop, 1255×941) 480/800/1200 | Villa Calvessa page hero + gallery strip; villa room card; gallery page |
+| `dining.png` (1671×941) | `1ac8ea280ab2b1c168b7bf001ab8c8c771daf2a6ea9dec6a88648170458789e2` | `ai-dining` 640/1024/1600 | Dining page "A sample evening" feature; gallery page |
+
+All five are below the 2560 px (3200 px for heroes) delivery size in `docs/IMAGE_BRIEFS.md`; nothing was
+upscaled. Details, crops and fidelity notes: [`docs/IMAGE_INTEGRATION_REPORT.md`](docs/IMAGE_INTEGRATION_REPORT.md).
+
+## Image-generation services in this environment (not used)
 
 This environment exposed two connectors with image generation (Higgsfield and Figma `generate_image`).
-Both are credit-consuming paid services; the brief excludes paid assets and subscriptions, so neither was
-used and no generated or downloaded image exists in this repository. `docs/IMAGE_BRIEFS.md` lists exact
-briefs for photo-like replacements should the owner choose to commission them.
+Both are credit-consuming paid services; neither was used. The only generated images in the repository are
+the five owner-supplied editorial images above, which were generated outside this environment.
+`docs/IMAGE_BRIEFS.md` lists briefs for further replacements should the owner choose to commission them.
 
 ## 3D model (Explore page)
 

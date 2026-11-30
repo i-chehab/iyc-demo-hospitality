@@ -16,6 +16,7 @@
  * exist (and are not placeholders), the existing files are kept as they are. Raw renders are
  * git-ignored, so this lets new shots be added without re-rendering the earlier ones.
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -25,6 +26,13 @@ const RENDERS = path.resolve(process.argv[2] ?? path.join(ROOT, "renders"));
 const OUT = path.join(ROOT, "public", "images");
 const OG = path.join(ROOT, "public", "og");
 const MANIFEST = path.join(ROOT, "src", "generated", "images.ts");
+
+// The owner-supplied AI editorial images share file names with these renders (hero-day.png, suite.png, …).
+// They are encoded separately by scripts/build-editorial-images.mjs; refuse them here so they can never
+// replace a CGI render or its labels by accident.
+const EDITORIAL_SHA256 = new Set(
+  Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "editorial-sources.json"), "utf8")).sources).map((s) => s.sha256),
+);
 
 /**
  * name, source render, crop (centre x/y and width as fractions of the source, target aspect), widths.
@@ -68,7 +76,13 @@ function placeholderSvg(label, w = 1920, h = 1080) {
 
 async function loadSource(name) {
   const file = path.join(RENDERS, `${name}.png`);
-  if (fs.existsSync(file)) return { img: sharp(file), placeholder: false };
+  if (fs.existsSync(file)) {
+    const sha = crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+    if (EDITORIAL_SHA256.has(sha)) {
+      throw new Error(`${file} is an AI editorial image, not a CGI render — use scripts/build-editorial-images.mjs (editorial-src/) instead`);
+    }
+    return { img: sharp(file), placeholder: false };
+  }
   console.warn(`! missing ${file} — using labelled placeholder`);
   const w = name.startsWith("hero") ? 2560 : 1920;
   const h = Math.round((w * 9) / 16);
@@ -104,6 +118,7 @@ function canReuse(job, entry) {
 }
 
 async function main() {
+  for (const job of JOBS) if (job.name.startsWith("ai-")) throw new Error(`"ai-" names are reserved for editorial images: ${job.name}`);
   fs.mkdirSync(OUT, { recursive: true });
   fs.mkdirSync(OG, { recursive: true });
   fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });

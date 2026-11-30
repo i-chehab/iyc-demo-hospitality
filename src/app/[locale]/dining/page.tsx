@@ -38,13 +38,14 @@ export default async function DiningPage({ params }: { params: Promise<{ locale:
           </ol>
         </div>
       </section>
-      <Feature id="menu" image="dining" alt={p.galleryPage.items.find((i) => i.image === "dining")?.alt ?? ""} title={x.menuTitle} tone="sand">
+      <Feature id="menu" image="ai-dining" alt={x.menuImageAlt} aiChip={p.common.ai} title={x.menuTitle} tone="sand">
         <ul className="menu-list">
           {x.menu.map((m) => (
             <li key={m}>{m}</li>
           ))}
         </ul>
         <p className="fine-print">{x.menuNote}</p>
+        <p className="fine-print">{x.menuImageNote}</p>
       </Feature>
       <section className="section" aria-labelledby="plans-title">
         <div className="container plans">

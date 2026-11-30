@@ -8,7 +8,7 @@ import { QuickBook } from "@/components/QuickBook";
 import { ROOM_IDS, getRoom, type RoomId, type Season } from "@/lib/rooms";
 import { pageMeta } from "@/lib/meta";
 import { bookHref } from "@/lib/routes";
-import type { ImageName } from "@/generated/images";
+import type { AnyImageName as ImageName } from "@/lib/images";
 
 export const dynamicParams = false;
 

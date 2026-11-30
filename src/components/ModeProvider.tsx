@@ -36,10 +36,10 @@ export function useMode() {
 }
 
 /** Accessible two-option radio group (native radios: arrow keys work out of the box). */
-export function ModeToggle({ legend, day, night, name, className }: { legend: string; day: string; night: string; name: string; className?: string }) {
+export function ModeToggle({ legend, day, night, name, className, onIntent }: { legend: string; day: string; night: string; name: string; className?: string; onIntent?: () => void }) {
   const { mode, setMode } = useMode();
   return (
-    <fieldset className={["mode-toggle", className].filter(Boolean).join(" ")}>
+    <fieldset className={["mode-toggle", className].filter(Boolean).join(" ")} onPointerEnter={onIntent} onFocus={onIntent} onTouchStart={onIntent}>
       <legend className="mode-toggle__legend">{legend}</legend>
       <div className="mode-toggle__options">
         {(["day", "night"] as const).map((m) => (

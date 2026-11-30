@@ -1,7 +1,8 @@
 import { formatEUR, getDict, getPages, t, type Locale } from "@/i18n";
 import { ROOMS, type Room } from "@/lib/rooms";
 import { bookHref, roomHref } from "@/lib/routes";
-import type { ImageName } from "@/generated/images";
+import { baseImage, isAiConcept, type AnyImageName } from "@/lib/images";
+import { ROOM_CARD_EDITORIAL } from "@/lib/editorial";
 import { Picture } from "./Picture";
 
 
@@ -12,13 +13,16 @@ export function RoomCard({ locale, room, index, level = 3 }: { locale: Locale; r
   const extra = p.roomContent[room.id];
   const H = `h${level}` as "h2" | "h3";
   const detail = roomHref(locale, room.id);
-  const alt = extra.gallery.find((g) => g.image === (room.image as ImageName))?.alt ?? c.alt;
+  // presentation only: the booking flow keeps room.image (the CGI card)
+  const image = (ROOM_CARD_EDITORIAL[room.id] ?? room.image) as AnyImageName;
+  const ai = isAiConcept(image);
+  const alt = extra.gallery.find((g) => g.image === image || g.image === baseImage(image))?.alt ?? c.alt;
   return (
     <li className="room-card" data-index={index}>
       <article aria-labelledby={`room-${room.id}`}>
         <a className="room-card__media" href={detail} tabIndex={-1} aria-hidden="true">
-          <Picture name={(room.image as ImageName)} alt="" sizes="(min-width: 1100px) 40vw, (min-width: 700px) 50vw, 100vw" />
-          <span className="cgi-chip">CGI</span>
+          <Picture name={image} alt="" sizes="(min-width: 1100px) 40vw, (min-width: 700px) 50vw, 100vw" />
+          {ai ? <span className="cgi-chip cgi-chip--ai">{p.common.ai}</span> : <span className="cgi-chip">CGI</span>}
         </a>
         <p className="visually-hidden">{alt}</p>
         <div className="room-card__body">

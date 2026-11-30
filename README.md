@@ -5,8 +5,8 @@ cliffside retreat on the invented island of Calvessa: rooms and suites with thei
 experiences, seasonal offers, gallery, the island, FAQ, a 3D terrace model, and an accessible, fully
 simulated booking flow.
 
-> **Concept demo.** The resort, island, people, rates and availability are synthetic. All images are
-> procedurally generated CGI renders, not photographs. Nothing is booked, charged, stored or sent;
+> **Concept demo.** The resort, island, people, rates and availability are synthetic. Images are
+> procedurally generated CGI renders or labelled AI-generated concept images, not photographs. Nothing is booked, charged, stored or sent;
 > the only external link is the inquiry CTA to https://iyc.global/.
 
 * Next.js 16 (App Router, static export) · React 19 · TypeScript · hand-written CSS
@@ -77,8 +77,19 @@ node scripts/build-images.mjs renders
 
 Raw renders (`renders/`) are git-ignored; the optimised outputs in `public/images` and the manifest are
 committed. If a render is missing and no previous output exists, `build-images.mjs` emits a clearly
-labelled placeholder instead of leaving a broken image. All imagery is CGI; see
+labelled placeholder instead of leaving a broken image. See
 [`docs/IMAGE_BRIEFS.md`](docs/IMAGE_BRIEFS.md) for photo-like replacement briefs.
+
+Five owner-supplied **AI-generated editorial concept images** use a separate, hash-checked pipeline and
+manifest (`ai-*` files, `src/generated/editorial-images.ts`); every placement is labelled "AI concept":
+
+```bash
+# PNGs from D06_AELVORA_Images.zip into the git-ignored editorial-src/ (hashes: scripts/editorial-sources.json)
+node scripts/build-editorial-images.mjs
+node scripts/screenshots-image-integration.mjs   # review evidence → docs/screenshots/image-integration/
+```
+
+See [`docs/IMAGE_INTEGRATION_REPORT.md`](docs/IMAGE_INTEGRATION_REPORT.md).
 
 ## Deployment
 

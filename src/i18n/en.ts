@@ -9,7 +9,7 @@ const en = {
   meta: {
     title: "Aelvora — Cliffside retreat on Calvessa (IYC concept demo)",
     description:
-      "A fictional Mediterranean boutique resort: twenty-two limewashed suites forty metres above the sea. IYC concept demo with CGI imagery and an illustrative booking flow.",
+      "A fictional Mediterranean boutique resort: twenty-two limewashed suites forty metres above the sea. IYC concept demo with CGI and AI-generated concept imagery and an illustrative booking flow.",
     stayTitle: "Plan a stay — Aelvora (IYC concept demo)",
     stayDescription:
       "Try an indicative booking flow: dates, guests, suites and a transparent price breakdown. Illustrative only — nothing is reserved or charged.",
@@ -18,7 +18,7 @@ const en = {
   brand: { name: "Aelvora", tagline: "Cliffside retreat · Calvessa" },
   disclosure: {
     label: "IYC concept demo",
-    text: "Aelvora and the island of Calvessa are fictional. All images are CGI renders. Prices and availability are illustrative — nothing is booked, charged or sent.",
+    text: "Aelvora and the island of Calvessa are fictional. Images are CGI renders or AI-generated concepts (labelled), not photographs. Prices and availability are illustrative — nothing is booked, charged or sent.",
   },
   skip: "Skip to content",
   nav: {
@@ -35,6 +35,8 @@ const en = {
   },
   mode: { legend: "Light", day: "Day", night: "Blue hour" },
   cgi: "CGI render — not a photograph",
+  aiConcept: "AI-generated concept image — illustrative, not a photograph",
+  aiConceptShort: "AI concept image — not a photograph",
   hero: {
     eyebrow: "Cliffside retreat · Calvessa, Mediterranean",
     title: "Where the terrace ends, the sea begins.",
@@ -43,6 +45,7 @@ const en = {
     secondary: "Discover the rooms",
     altDay: "CGI render: a limewashed terrace with arched loggias, sun loungers and an infinity pool that meets the open sea, an island on the horizon.",
     altNight: "CGI render: the same terrace at blue hour, the pool lit from within and lanterns glowing along the arches.",
+    altEditorial: "AI-generated concept image: an infinity-pool terrace in warm late-afternoon light, cream arched walls with bougainvillea on the left, teak loungers with blue cushions, the sea and a long low island on the horizon.",
     scroll: "Scroll",
   },
   quick: {
@@ -225,6 +228,7 @@ const en = {
     next: "Next image",
     counter: "Image {i} of {n}",
     swipe: "Swipe sideways or use the arrow keys",
+    chipAi: "AI concept",
     items: [
       { image: "hero-day", caption: "The pool terrace, afternoon", alt: "CGI render: infinity pool terrace in afternoon light with loggias on the left." },
       { image: "terrace-room", caption: "Terrace Room, private terrace", alt: "CGI render: a private limewashed terrace with a built-in daybed under an oak pergola, the sea beyond." },
@@ -248,7 +252,7 @@ const en = {
   },
   footer: {
     rights: "© 2026 IYC concept demo. Aelvora and Calvessa are fictional; no real property is represented.",
-    credits: "CGI renders generated procedurally in Blender. Fonts: Cormorant Garamond, Manrope, Amiri, IBM Plex Sans Arabic (SIL Open Font License).",
+    credits: "CGI renders generated procedurally in Blender; images marked “AI concept” were made with an AI image generator. Fonts: Cormorant Garamond, Manrope, Amiri, IBM Plex Sans Arabic (SIL Open Font License).",
     backToTop: "Back to top",
   },
   booking: {

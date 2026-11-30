@@ -1,4 +1,4 @@
-import { IMAGES, type ImageName } from "@/generated/images";
+import { ALL_IMAGES as IMAGES, type AnyImageName as ImageName } from "@/lib/images";
 
 interface Props {
   name: ImageName;

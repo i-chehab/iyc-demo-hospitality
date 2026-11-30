@@ -25,6 +25,9 @@ const pagesEn = {
   common: {
     cgi: "CGI",
     cgiNote: "CGI render — not a photograph",
+    ai: "AI concept",
+    aiNote: "AI-generated concept image — illustrative, not a photograph",
+    aiNoteShort: "AI concept image — not a photograph",
     learnMore: "Learn more",
     viewRoom: "View {name}",
     bookRoom: "Check dates for {name}",
@@ -173,6 +176,7 @@ const pagesEn = {
       position: "Northern tip of the cliff, private path",
       idealFor: "Families and friends travelling together",
       gallery: [
+        { image: "ai-villa-dusk", caption: "Villa Calvessa at dusk (illustrative)", alt: "AI-generated concept image: a stone villa at dusk under a pergola covered in bougainvillea, a lit dining table, an open door to a bedroom, a sofa and fire bowl beside a glowing private pool, lavender and the sea beyond. Illustrative, not an exact plan of the villa." },
         { image: "villa-dusk", caption: "Villa Calvessa at blue hour", alt: "CGI render: limewashed villa walls with two arched openings glowing warm at blue hour, bougainvillea above and the edge of a private pool in the foreground." },
         { image: "card-villa", caption: "Arches and the pool edge", alt: "CGI render detail: lit arched openings of the villa beside the pool." },
       ],
@@ -215,6 +219,8 @@ const pagesEn = {
       "The dress code is linen and sandals.",
     ],
     imageAlt2: "CGI render detail: place settings, lemons and a linen runner on the long table.",
+    menuImageAlt: "AI-generated concept image: a terrace restaurant under stone arches and a pergola of bougainvillea, woven pendant lights, set wooden tables with lanterns and olive branches, large terracotta jars, the sea and an island beyond.",
+    menuImageNote: "Image: an AI-generated concept shown for mood only — not an exact view of Salina, which is set as one long table.",
   },
   spa: {
     metaTitle: "The Sea-Cave Spa — Aelvora (IYC concept demo)",
@@ -314,7 +320,8 @@ const pagesEn = {
   },
   galleryPage: {
     metaTitle: "Gallery — Aelvora (IYC concept demo)",
-    metaDescription: "CGI renders of a fictional cliffside retreat: pool terrace, suites, dining, sea-cave spa and jetty.",
+    metaDescription: "CGI renders and labelled AI-generated concept images of a fictional cliffside retreat: pool terrace, suites, villa, dining, sea-cave spa and jetty.",
+    lede: "CGI renders made for this concept, plus a few AI-generated concept images marked “AI concept”. Select an image to view it larger.",
     filterLabel: "Filter images",
     all: "All",
     categories: { rooms: "Rooms", terraces: "Pool & terraces", dining: "Dining", sea: "Spa & sea" },
@@ -333,6 +340,11 @@ const pagesEn = {
       { image: "spa-grotto", category: "sea", caption: "The sea-cave spa", alt: "CGI render: a salt pool inside a limestone grotto opening onto the sea, candles on the stone floor." },
       { image: "jetty", category: "sea", caption: "The private jetty", alt: "CGI render: a wooden boat moored at a stone jetty below the cliff at golden hour." },
       { image: "detail-arches", category: "terraces", caption: "Loggias and bougainvillea", alt: "CGI render detail: arched loggias with bougainvillea above." },
+      { image: "ai-hero-day", category: "terraces", caption: "A pool terrace, late afternoon", alt: "AI-generated concept image: an infinity-pool terrace in warm late-afternoon light, cream arched walls hung with bougainvillea on the left, teak loungers with blue cushions, the sea and a long low island beyond." },
+      { image: "ai-hero-night", category: "terraces", caption: "A pool terrace at blue hour (a separate view)", alt: "AI-generated concept image: a lit infinity pool at blue hour beside a stone arch hung with bougainvillea, teak loungers and a lantern, a rocky headland and an island under a pink and blue sky. A separate view, not the afternoon image at night." },
+      { image: "ai-suite", category: "rooms", caption: "A suite opening onto a pool terrace (illustrative, not a specific room)", alt: "AI-generated concept image: a bright suite with stone walls, timber ceiling beams and woven pendant lights, a white bed and a sofa, and an arched glass door open onto a terrace with a lounger, a small pool and the sea. Illustrative only — not the layout of any room type on this site." },
+      { image: "ai-villa-dusk", category: "rooms", caption: "Villa Calvessa at dusk (illustrative)", alt: "AI-generated concept image: a stone villa at dusk under a pergola covered in bougainvillea, a lit dining table, an open door to a bedroom, a sofa and fire bowl beside a glowing private pool, lavender and the sea beyond. Illustrative, not an exact plan of the villa." },
+      { image: "ai-dining", category: "dining", caption: "A terrace restaurant, late afternoon (illustrative)", alt: "AI-generated concept image: a terrace restaurant under stone arches and a pergola of bougainvillea, woven pendant lights, set wooden tables with lanterns and olive branches, large terracotta jars, the sea and an island beyond." },
     ],
   },
   explorePage: {
@@ -405,7 +417,7 @@ const pagesEn = {
         title: "About this demo",
         items: [
           { q: "Is Aelvora a real resort?", a: "No. Aelvora, Calvessa and every place, person, rate and offer on this site are fictional, created by IYC to show what a hospitality website and booking journey can feel like." },
-          { q: "Are the images photographs?", a: "No. Every image is a computer-generated (CGI) render made from code for this concept, and is labelled as such." },
+          { q: "Are the images photographs?", a: "No. Most images are computer-generated (CGI) renders made from code for this concept. A few, marked “AI concept”, are AI-generated concept images: illustrative only, not exact representations of the rooms and not real client work. Every image is labelled." },
           { q: "What happens when I “book”?", a: "Nothing is sent, stored, reserved or charged. The booking flow is a simulation that ends with a demo reference on screen." },
         ],
       },

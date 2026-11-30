@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t, type Dict } from "@/i18n";
-import type { ImageName } from "@/generated/images";
+import { isAiConcept, type AnyImageName as ImageName } from "@/lib/images";
 import { Picture } from "./Picture";
 import { Icon } from "./Icons";
 
@@ -26,6 +26,11 @@ interface Props {
   filters?: { label: string; all: string; count: string; categories: [string, string][] };
   layout?: "mosaic" | "strip";
   headingLevel?: 2 | 3;
+}
+
+/** "CGI" for renders, the localized "AI concept" label for AI-generated editorial images. */
+function MediaChip({ image, ai }: { image: string; ai: string }) {
+  return isAiConcept(image) ? <span className="cgi-chip cgi-chip--inline cgi-chip--ai">{ai}</span> : <span className="cgi-chip cgi-chip--inline">CGI</span>;
 }
 
 /** Image grid with an accessible <dialog> lightbox (arrow keys follow reading direction, swipe). */
@@ -116,7 +121,7 @@ export function Gallery({ copy, dir, items: itemsProp, title, eyebrow, lede, id 
                 <Picture name={g.image as ImageName} alt={g.alt} sizes="(min-width: 960px) 33vw, (min-width: 600px) 50vw, 100vw" />
               </button>
               <p className="gallery__caption" aria-hidden="true">
-                {g.caption} <span className="cgi-chip cgi-chip--inline">CGI</span>
+                {g.caption} <MediaChip image={g.image} ai={copy.chipAi} />
               </p>
             </li>
           ))}
@@ -137,7 +142,7 @@ export function Gallery({ copy, dir, items: itemsProp, title, eyebrow, lede, id 
             <figure className="lightbox__figure" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => (start.current = null)}>
               <Picture key={item.image} name={item.image as ImageName} alt={item.alt} sizes="100vw" />
               <figcaption>
-                {item.caption} <span className="cgi-chip cgi-chip--inline">CGI</span>
+                {item.caption} <MediaChip image={item.image} ai={copy.chipAi} />
                 <span className="lightbox__hint">{copy.swipe}</span>
               </figcaption>
             </figure>

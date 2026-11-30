@@ -19,7 +19,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ locale
   const cats = Object.entries(g.categories) as [string, string][];
   return (
     <>
-      <PageHero locale={locale} image="hero-day" alt={d.hero.altDay} eyebrow={d.gallery.eyebrow} title={d.gallery.title} lede={d.gallery.lede} crumbs={[{ label: p.nav.gallery }]} compact />
+      <PageHero locale={locale} image="hero-day" alt={d.hero.altDay} eyebrow={d.gallery.eyebrow} title={d.gallery.title} lede={g.lede} crumbs={[{ label: p.nav.gallery }]} compact />
       <Gallery copy={d.gallery} dir={d.dir} items={g.items} id="gallery" filters={{ label: g.filterLabel, all: g.all, count: g.count, categories: cats }} />
     </>
   );
