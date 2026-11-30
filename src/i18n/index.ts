@@ -60,3 +60,12 @@ export function guestsLabel(adults: number, children: number, locale: Locale): s
   if (!children) return a;
   return `${a}, ${children === 1 ? "1 child" : `${children} children`}`;
 }
+
+import pagesEn, { type PagesDict } from "./pages-en";
+import pagesAr from "./pages-ar";
+export type { PagesDict };
+
+/** Copy for the inner pages (rooms, dining, spa, …). */
+export function getPages(locale: Locale): PagesDict {
+  return locale === "ar" ? pagesAr : pagesEn;
+}

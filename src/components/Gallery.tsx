@@ -1,17 +1,44 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t, type Dict } from "@/i18n";
 import type { ImageName } from "@/generated/images";
 import { Picture } from "./Picture";
 import { Icon } from "./Icons";
 
-export function Gallery({ copy, dir }: { copy: Dict["gallery"]; dir: string }) {
+export interface GalleryItem {
+  image: string;
+  caption: string;
+  alt: string;
+  category?: string;
+}
+
+interface Props {
+  copy: Dict["gallery"];
+  dir: string;
+  items?: GalleryItem[];
+  /** heading block; omit `title` when the page already provides the heading */
+  title?: string;
+  eyebrow?: string;
+  lede?: string;
+  id?: string;
+  /** optional category filter: [id, label][] plus "all" label */
+  filters?: { label: string; all: string; count: string; categories: [string, string][] };
+  layout?: "mosaic" | "strip";
+  headingLevel?: 2 | 3;
+}
+
+/** Image grid with an accessible <dialog> lightbox (arrow keys follow reading direction, swipe). */
+export function Gallery({ copy, dir, items: itemsProp, title, eyebrow, lede, id = "gallery", filters, layout = "mosaic", headingLevel = 2 }: Props) {
+  const all: GalleryItem[] = itemsProp ?? copy.items;
+  const [filter, setFilter] = useState<string>("all");
+  const items = useMemo(() => (filter === "all" ? all : all.filter((i) => i.category === filter)), [all, filter]);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const [index, setIndex] = useState<number | null>(null);
-  const n = copy.items.length;
+  const n = items.length;
   const rtl = dir === "rtl";
+  const H = `h${headingLevel}` as "h2" | "h3";
 
   const open = (i: number, btn: HTMLButtonElement) => {
     opener.current = btn;
@@ -55,21 +82,36 @@ export function Gallery({ copy, dir }: { copy: Dict["gallery"]; dir: string }) {
     }
   };
 
-  const item = index === null ? null : copy.items[index];
+  const item = index === null ? null : items[index];
+  const titleId = `${id}-title`;
 
   return (
-    <section id="gallery" className="section gallery" aria-labelledby="gallery-title">
+    <section id={id} className={`section gallery gallery--${layout}`} aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : copy.dialogLabel}>
       <div className="container">
-        <header className="section-head">
-          <p className="eyebrow">{copy.eyebrow}</p>
-          <h2 id="gallery-title" className="section-title">
-            {copy.title}
-          </h2>
-          <p className="section-lede">{copy.lede}</p>
-        </header>
+        {title && (
+          <header className="section-head">
+            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+            <H id={titleId} className="section-title">
+              {title}
+            </H>
+            {lede && <p className="section-lede">{lede}</p>}
+          </header>
+        )}
+        {filters && (
+          <div className="gallery__filters" role="group" aria-label={filters.label}>
+            {[["all", filters.all] as [string, string], ...filters.categories].map(([key, label]) => (
+              <button key={key} type="button" className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+                {label}
+              </button>
+            ))}
+            <p className="gallery__count" aria-live="polite">
+              {t(filters.count, { n })}
+            </p>
+          </div>
+        )}
         <ul className="gallery__grid">
-          {copy.items.map((g, i) => (
-            <li key={g.image} className={`gallery__item gallery__item--${i}`}>
+          {items.map((g, i) => (
+            <li key={g.image} className={`gallery__item gallery__item--${i % 6}`}>
               <button type="button" className="gallery__button" onClick={(e) => open(i, e.currentTarget)} aria-label={t(copy.open, { caption: g.caption })}>
                 <Picture name={g.image as ImageName} alt={g.alt} sizes="(min-width: 960px) 33vw, (min-width: 600px) 50vw, 100vw" />
               </button>

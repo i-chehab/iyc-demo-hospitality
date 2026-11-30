@@ -2,20 +2,26 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import type { Dict, Locale } from "@/i18n";
+import type { Dict, Locale, PagesDict } from "@/i18n";
 import { LOCALE_STORAGE_KEY, safeSet } from "@/lib/site";
+import { href, type PageKey } from "@/lib/routes";
 import { Logo } from "./Logo";
 
 interface Props {
   locale: Locale;
   nav: Dict["nav"];
+  pnav: PagesDict["nav"];
   brand: Dict["brand"];
   otherLangLabel: string;
   otherLangShort: string;
   switchLangAria: string;
 }
 
-export function Header({ locale, nav, brand, otherLangLabel, otherLangShort, switchLangAria }: Props) {
+/** Primary sections shown in the bar on wide screens; the drawer adds the secondary pages. */
+const PRIMARY: PageKey[] = ["rooms", "dining", "spa", "experiences", "offers", "island", "gallery"];
+const SECONDARY: PageKey[] = ["explore", "faq", "stay"];
+
+export function Header({ locale, nav, pnav, brand, otherLangLabel, otherLangShort, switchLangAria }: Props) {
   const pathname = usePathname() || `/${locale}/`;
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
@@ -24,8 +30,8 @@ export function Header({ locale, nav, brand, otherLangLabel, otherLangShort, swi
   const rest = pathname.replace(/^\/(en|ar)(?=\/|$)/, "") || "/";
   const otherHref = `/${other}${rest.startsWith("/") ? rest : `/${rest}`}`;
   const home = `/${locale}/`;
-  const onHome = rest === "/" || rest === "";
-  const anchor = (id: string) => (onHome ? `#${id}` : `${home}#${id}`);
+  // Every page opens on a dark image hero except the booking flow, which needs a solid bar.
+  const hasHero = !rest.startsWith("/stay");
 
   useEffect(() => {
     safeSet(LOCALE_STORAGE_KEY, locale);
@@ -60,16 +66,18 @@ export function Header({ locale, nav, brand, otherLangLabel, otherLangShort, swi
     window.location.assign(otherHref + window.location.search + window.location.hash);
   };
 
-  const links: [string, string][] = [
-    [anchor("suites"), nav.suites],
-    [anchor("explore"), nav.explore],
-    [anchor("experiences"), nav.experiences],
-    [anchor("island"), nav.island],
-    [anchor("gallery"), nav.gallery],
-  ];
+  const isActive = (key: PageKey) => rest === `/${key}/` || rest.startsWith(`/${key}/`) || rest === `/${key}`;
+  const label = (key: PageKey) => (key === "stay" ? pnav.book : pnav[key as Exclude<PageKey, "stay">]);
+  const item = (key: PageKey, secondary = false) => (
+    <li key={key} className={secondary ? "site-nav__secondary" : undefined}>
+      <a href={href(locale, key)} aria-current={isActive(key) ? "page" : undefined} onClick={() => setOpen(false)}>
+        {label(key)}
+      </a>
+    </li>
+  );
 
   return (
-    <header className="site-header" data-solid={solid || open || !onHome ? "true" : "false"}>
+    <header className="site-header" data-solid={solid || open || !hasHero ? "true" : "false"}>
       <div className="site-header__inner">
         <a className="brand" href={home} aria-label={nav.home}>
           <Logo />
@@ -80,13 +88,8 @@ export function Header({ locale, nav, brand, otherLangLabel, otherLangShort, swi
         </a>
         <nav aria-label={nav.label} className="site-nav" data-open={open ? "true" : "false"} id="site-nav">
           <ul>
-            {links.map(([href, label]) => (
-              <li key={href}>
-                <a href={href} onClick={() => setOpen(false)}>
-                  {label}
-                </a>
-              </li>
-            ))}
+            {PRIMARY.map((k) => item(k))}
+            {SECONDARY.map((k) => item(k, true))}
           </ul>
         </nav>
         <div className="site-header__actions">
@@ -96,8 +99,8 @@ export function Header({ locale, nav, brand, otherLangLabel, otherLangShort, swi
               {otherLangShort}
             </span>
           </a>
-          <a className="btn btn--small btn--solid header-cta" href={`/${locale}/stay/`}>
-            {nav.reserve}
+          <a className="btn btn--small btn--solid header-cta" href={href(locale, "stay")} aria-current={isActive("stay") ? "page" : undefined}>
+            {pnav.book}
           </a>
           <button
             ref={menuBtn}

@@ -19,7 +19,7 @@ function hasWebGL(): boolean {
   }
 }
 
-export function Explore({ copy, mode: modeCopy, rtl }: { copy: Dict["explore"]; mode: Dict["mode"]; rtl: boolean }) {
+export function Explore({ copy, mode: modeCopy, rtl, lede, asPage }: { copy: Dict["explore"]; mode: Dict["mode"]; rtl: boolean; lede?: string; asPage?: boolean }) {
   const { mode } = useMode();
   const [status, setStatus] = useState<Status>("idle");
   const [selected, setSelected] = useState<SpotId>("pool");
@@ -101,10 +101,17 @@ export function Explore({ copy, mode: modeCopy, rtl }: { copy: Dict["explore"]; 
       <div className="container">
         <header className="section-head">
           <p className="eyebrow">{copy.eyebrow}</p>
-          <h2 id="explore-title" className="section-title">
-            {copy.title}
-          </h2>
+          {asPage ? (
+            <h1 id="explore-title" className="section-title section-title--xl">
+              {copy.title}
+            </h1>
+          ) : (
+            <h2 id="explore-title" className="section-title">
+              {copy.title}
+            </h2>
+          )}
           <p className="section-lede">{copy.lede}</p>
+          {lede && <p className="fine-print">{lede}</p>}
         </header>
 
         <div className="explore__layout">
@@ -173,7 +180,7 @@ export function Explore({ copy, mode: modeCopy, rtl }: { copy: Dict["explore"]; 
                 </button>
               </div>
             )}
-            <h3 className="explore__places-title">{copy.places}</h3>
+            <h2 className="explore__places-title">{copy.places}</h2>
             <ol className="explore__spots">
               {SPOTS.map((s, i) => (
                 <li key={s.id}>
@@ -187,7 +194,7 @@ export function Explore({ copy, mode: modeCopy, rtl }: { copy: Dict["explore"]; 
               ))}
             </ol>
             <div id="explore-detail" className="explore__detail" aria-live="polite">
-              <h4>{spot.name}</h4>
+              <h3>{spot.name}</h3>
               <p>{spot.body}</p>
             </div>
           </div>

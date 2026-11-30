@@ -19,3 +19,22 @@ export async function expectNoHorizontalOverflow(page: Page) {
   const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   expect(sw, "page should not scroll horizontally").toBeLessThanOrEqual(cw);
 }
+
+/** Every page of the site, relative to the locale root. */
+export const ROUTES = [
+  "",
+  "rooms/",
+  "rooms/terrace-room/",
+  "rooms/sea-suite/",
+  "rooms/cliff-suite/",
+  "rooms/villa-calvessa/",
+  "dining/",
+  "spa/",
+  "experiences/",
+  "offers/",
+  "gallery/",
+  "explore/",
+  "island/",
+  "faq/",
+  "stay/",
+];

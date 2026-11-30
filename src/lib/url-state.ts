@@ -1,5 +1,6 @@
 import { BOARD_IDS, EXTRA_IDS, ROOM_IDS, type BoardId, type ExtraId, type RoomId } from "./rooms";
 import type { StayInput } from "./pricing";
+import { isOfferId } from "./offers";
 
 export type Step = 1 | 2 | 3 | 4;
 
@@ -15,6 +16,7 @@ export const DEFAULT_STATE: BookingState = {
   roomId: null,
   board: "breakfast",
   extras: [],
+  offer: null,
   step: 1,
 };
 
@@ -44,6 +46,7 @@ export function parseBookingQuery(search: string): BookingState {
     roomId: (ROOM_IDS as string[]).includes(room ?? "") ? (room as RoomId) : null,
     board: (BOARD_IDS as string[]).includes(board ?? "") ? (board as BoardId) : DEFAULT_STATE.board,
     extras: [...new Set(extras)],
+    offer: isOfferId(q.get("offer")) ? (q.get("offer") as BookingState["offer"]) : null,
     step: stepN,
   };
 }
@@ -57,6 +60,7 @@ export function bookingQuery(s: Partial<BookingState>): string {
   if (s.roomId) q.set("room", s.roomId);
   if (s.board && s.board !== DEFAULT_STATE.board) q.set("board", s.board);
   if (s.extras && s.extras.length) q.set("x", s.extras.join(","));
+  if (s.offer) q.set("offer", s.offer);
   if (s.step && s.step > 1) q.set("step", String(s.step));
   const str = q.toString();
   return str ? `?${str}` : "";

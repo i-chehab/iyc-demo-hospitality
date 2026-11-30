@@ -25,7 +25,7 @@ function pageAssets(htmlFile) {
 }
 
 const report = { pages: {}, chunks: {} };
-for (const page of ["en/index.html", "ar/index.html", "en/stay/index.html"]) {
+for (const page of ["en/index.html", "ar/index.html", "en/rooms/index.html", "en/rooms/sea-suite/index.html", "en/gallery/index.html", "en/explore/index.html", "en/stay/index.html"]) {
   const file = path.join(OUT, page);
   const { html, scripts, css } = pageAssets(file);
   let raw = 0, g = 0, b = 0;
@@ -59,9 +59,9 @@ const fonts = walk(path.join(OUT, "_next")).filter((f) => /\.(woff2?|ttf)$/.test
 report.fonts = { files: fonts.length, bytes: fonts.reduce((s, f) => s + fs.statSync(f).size, 0) };
 report.total = { bytes: walk(OUT).reduce((s, f) => s + fs.statSync(f).size, 0) };
 
-console.log("Page                 | scripts | JS raw    | JS gzip  | JS brotli | CSS gzip");
+console.log("Page                            | scripts | JS raw    | JS gzip  | JS brotli | CSS gzip");
 for (const [p, r] of Object.entries(report.pages)) {
-  console.log(`${p.padEnd(20)} | ${String(r.scripts).padEnd(7)} | ${kb(r.jsRaw).padEnd(9)} | ${kb(r.jsGzip).padEnd(8)} | ${kb(r.jsBrotli).padEnd(9)} | ${kb(r.cssGzip)}`);
+  console.log(`${p.padEnd(31)} | ${String(r.scripts).padEnd(7)} | ${kb(r.jsRaw).padEnd(9)} | ${kb(r.jsGzip).padEnd(8)} | ${kb(r.jsBrotli).padEnd(9)} | ${kb(r.cssGzip)}`);
 }
 for (const c of report.chunks.deferred3D) console.log(`deferred 3D chunk ${c.file}: raw ${kb(c.raw)}, gzip ${kb(c.gzip)}, brotli ${kb(c.brotli)}`);
 console.log(`images: ${report.images.files} files`, Object.fromEntries(Object.entries(byExt).map(([k, v]) => [k, kb(v)])));

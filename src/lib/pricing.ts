@@ -19,6 +19,7 @@ import {
   type RoomId,
   type Season,
 } from "./rooms";
+import { offerDiscount, offerReasons, type OfferId, type OfferReason } from "./offers";
 
 export interface StayInput {
   checkIn: string;
@@ -28,6 +29,8 @@ export interface StayInput {
   roomId?: RoomId | null;
   board: BoardId;
   extras: ExtraId[];
+  /** optional illustrative offer code (see offers.ts) */
+  offer?: OfferId | null;
 }
 
 export type StayErrorCode =
@@ -167,6 +170,10 @@ export interface Quote {
   extras: { id: ExtraId; amount: number; units: number }[];
   extrasTotal: number;
   levy: number;
+  /** selected offer, whether it applies and its discount (0 when it does not apply) */
+  offer: { id: OfferId; discount: number; reasons: OfferReason[] } | null;
+  /** total before the offer discount */
+  subtotal: number;
   total: number;
 }
 
@@ -208,9 +215,16 @@ export function quote(input: StayInput, today: string): Quote | null {
   const extrasTotal = extras.reduce((s, e) => s + e.amount, 0);
 
   const levy = round2(input.adults * Math.min(n, LEVY_MAX_NIGHTS) * LEVY_PER_ADULT_NIGHT);
-  const total = round2(accommodation + extraGuests + board + extrasTotal + levy);
+  const subtotal = round2(accommodation + extraGuests + board + extrasTotal + levy);
 
-  return { nights: n, seasonGroups, accommodation, extraGuests, extraAdults, extraChildren, board, extras, extrasTotal, levy, total };
+  let offer: Quote["offer"] = null;
+  if (input.offer) {
+    const oi = { nights, adults: input.adults, children: input.children, roomId: room.id, board: input.board, extras: input.extras };
+    offer = { id: input.offer, reasons: offerReasons(input.offer, oi), discount: offerDiscount(input.offer, oi) };
+  }
+  const total = round2(subtotal - (offer?.discount ?? 0));
+
+  return { nights: n, seasonGroups, accommodation, extraGuests, extraAdults, extraChildren, board, extras, extrasTotal, levy, offer, subtotal, total };
 }
 
 /** Today's date in the visitor's local calendar, as ISO. */

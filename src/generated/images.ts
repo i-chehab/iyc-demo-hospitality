@@ -121,18 +121,6 @@ export const IMAGES = {
     "placeholder": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAABQBACdASoYABIAPu1kqE2ppaOiMBgMATAdiWMAxvQGUibd++YHBdliJI94AN2u7epobmnqZwG2z8+fA5pNSmXEUt0d5nfsRnKEsbFaZNSiXSCA2Z0bc0kjwX+8S+5kYrey8wn60xe0AAAA",
     "isPlaceholder": false
   },
-  "room-villa": {
-    "width": 1296,
-    "height": 972,
-    "widths": [
-      480,
-      800,
-      1200
-    ],
-    "color": "#a8b8c8",
-    "placeholder": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAAAQBQCdASoYABIAPu1orE+ppiQqMBgIAUAdiWcAzFgPSYGFeMRj4vcMDZxv3gHfbacgAP6L7n2+iiWu6Fshvexx0yDjaHCBc64wXdZklyl5vP6jn2mCvS9rvWgAAA==",
-    "isPlaceholder": false
-  },
   "detail-arches": {
     "width": 714,
     "height": 893,
@@ -153,6 +141,133 @@ export const IMAGES = {
     ],
     "color": "#a8b8c8",
     "placeholder": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAAAwBQCdASoYABgAPulep02pJSOiN/VYASAdCWUAxNgRYHNzv4VucTYY999v8hhkhjnzAAD8Tqvu/HCPMwWgLrirFj3xj9BvLminLxwNS1ZOwo7fs46UWCo8IBGIKVVXY0ovfTqlM2upJl05cDoV6EvSw1R9j4AA",
+    "isPlaceholder": false
+  },
+  "terrace-room": {
+    "width": 1920,
+    "height": 1080,
+    "widths": [
+      640,
+      1024,
+      1600,
+      1920
+    ],
+    "color": "#988888",
+    "placeholder": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADQAwCdASoYAA4APu1mq04ppaQiMAgBMB2JZwDE2BwuWKDuk2DDGfgAzHBDv+1r3ypFmX9GBzXmJyOw5DMS3z1HyOfbt0DOdngGqEjW1Sgdl/bfJgAAAA==",
+    "isPlaceholder": false
+  },
+  "card-terrace-room": {
+    "width": 1239,
+    "height": 929,
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "color": "#988888",
+    "placeholder": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAADwAwCdASoYABIAPu1mqk2ppaQiMAgBMB2JZwDGBB9HNSOOLdsjFpeAAN2eH/qQ3jB0qBlV/7Eyd6xBGg4ANPsdXC/RnHXmFTjcxi6VqK4BAAAA",
+    "isPlaceholder": false
+  },
+  "cliff-plunge": {
+    "width": 1920,
+    "height": 1080,
+    "widths": [
+      640,
+      1024,
+      1600,
+      1920
+    ],
+    "color": "#687878",
+    "placeholder": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAADwAwCdASoYAA4APu1kqk2ppaQiMAgBMB2JZQDA3Bhzoiutegwi8qMAAP5yorJ2bectppguyb5ckp6iD1PhZbRkIdZMb1nl2gZhKcbQY0ihD8AA",
+    "isPlaceholder": false
+  },
+  "card-cliff-suite": {
+    "width": 1152,
+    "height": 864,
+    "widths": [
+      480,
+      800,
+      1152
+    ],
+    "color": "#687878",
+    "placeholder": "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAADQBACdASoYABIAPu1iqk2ppaQiMBgMATAdiWcAvdAJNbIKgw8MV+Jqt8QXD22uIAD+GdKoz0irXuHXFmoCm1x+RRO25p6c18ndoPD6gffqPetpvx9x1xDygscLwfCzkS9PtefiAAA=",
+    "isPlaceholder": false
+  },
+  "villa-dusk": {
+    "width": 1920,
+    "height": 1080,
+    "widths": [
+      640,
+      1024,
+      1600,
+      1920
+    ],
+    "color": "#383858",
+    "placeholder": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAADQAwCdASoYAA4APu1iqU2ppaQiMAgBMB2JYgCdAAteRtPCGt0COQAA+m9KR9CfiWA2vKXHfZfemSmPb9isvhsKtiK2aM+H76kpH2l9Z/a4fhlKfz/QJbPiWzL24+bdKUtIEbYaP8yLcjqyI2yxBYQKQqZL/OCvJ8uDFyvWlAAAAA==",
+    "isPlaceholder": false
+  },
+  "card-villa": {
+    "width": 1296,
+    "height": 972,
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "color": "#383858",
+    "placeholder": "data:image/webp;base64,UklGRqIAAABXRUJQVlA4IJYAAAAwBQCdASoYABIAPu1qsVAppiUiqAqpMB2JQBdmbq64A8Xql1WJQquPredVQSWMScdigAD+PiEU4XkGVpeZGQOhwbY73Sfx7wZonpNAK18mOFT3MyUSzpZY2W8UMAX6uxFOOfYzlQQNmVc/YljVyWbtGAFwXzChXiuUfghK1oZ5ErQlRWEY+vewY0wRjBTJHd9co+ErAAA=",
+    "isPlaceholder": false
+  },
+  "spa-grotto": {
+    "width": 1920,
+    "height": 1080,
+    "widths": [
+      640,
+      1024,
+      1600,
+      1920
+    ],
+    "color": "#382818",
+    "placeholder": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADwAwCdASoYAA4APu1iqk4ppaQiMAgBMB2JQBOgBDwB5hwvaWIpTh2QAP7r3+cb4HU+yu1FSh/K6otduqqniO8en5I3vKvlbT7Fv5OBsGjbxgxaY5UlniI1YAA=",
+    "isPlaceholder": false
+  },
+  "jetty": {
+    "width": 1920,
+    "height": 1080,
+    "widths": [
+      640,
+      1024,
+      1600,
+      1920
+    ],
+    "color": "#989898",
+    "placeholder": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAAAQBACdASoYAA4APu1qrU8ppiQiMAgBMB2JZQDCgBuLFlpckurxK83mAAD3Ke121UcL2W/1rS1nJ3NcCZkfiSABTMlvWP9nx6LJvckAAAA=",
+    "isPlaceholder": false
+  },
+  "dining-night": {
+    "width": 1920,
+    "height": 1080,
+    "widths": [
+      640,
+      1024,
+      1600,
+      1920
+    ],
+    "color": "#382838",
+    "placeholder": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAADQAwCdASoYAA4APu1iqk4ppaQiMAgBMB2JagCdAB6u/bjZwpAxeZAA/oc8d5MA4k0g8SNyQLm1DJqtZ5udpmc+pXfcliwxet+1Bp0MzN162rbR7T1a2oXb3YYc+x4YAAA=",
+    "isPlaceholder": false
+  },
+  "suite-night": {
+    "width": 1920,
+    "height": 1080,
+    "widths": [
+      640,
+      1024,
+      1600,
+      1920
+    ],
+    "color": "#381808",
+    "placeholder": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAABwBACdASoYAA4APu1iqk4ppaQiMAgBMB2JbACdMoRwACfrlY/2rij9Aiq6wAD9Rwq5a0tuLaXcZIr5J+8VKJbDA/NKmvBEX4JTPbB45wSaKBqsrXaAAA==",
     "isPlaceholder": false
   }
 } as const satisfies Record<string, ImageEntry>;

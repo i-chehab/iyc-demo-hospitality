@@ -75,3 +75,30 @@ breakdown is a bottom sheet with a disclosure button.
 * Hero uses the day render with `fetchpriority=high`; the night render is deferred until after load or
   until the visitor switches. AVIF → WebP → JPEG with responsive `srcset` and a portrait crop for tall
   screens; blurred 24 px placeholders double as the fallback when an image fails.
+
+## v2 — from one-page showcase to a full resort website
+
+The resort experience now leads; the 3D maquette is a secondary page.
+
+* **Information architecture** — Home, Rooms & Suites (listing + four detail pages), Dining, Spa,
+  Experiences, Offers, Gallery, The Island (about/location), FAQ, Explore in 3D, Book. Primary nav in the
+  bar on wide screens (≥1241 px), everything in a scrollable drawer below that; `aria-current="page"` on
+  the active section; breadcrumbs on every inner page; footer grouped Stay / Discover / Plan.
+* **Page anatomy** — inner pages open with an editorial image hero (scrim, breadcrumbs, eyebrow, title,
+  lede); content then alternates paper and sand bands. Image + text "features" reuse one component, so
+  rhythm stays consistent without repeating identical blocks.
+* **Discovery → booking** — every commercial page ends in a real deep link into the booking flow:
+  room cards and room pages preselect the room (`?room=`), the room page has its own GET date form that
+  opens the suite step with the room selected, dining links preselect half board, spa/experience cards
+  add the matching extra (`?x=`), and offers open the review step with the offer applied (`?offer=`).
+* **Offers** (`src/lib/offers.ts`) have machine-checked eligibility (minimum nights, months, board, room,
+  required extra) and a deterministic discount. The summary shows subtotal, the offer line and total; if
+  an offer does not apply, the booking flow says exactly why and charges no discount. Removing it is one
+  click. Unit-tested.
+* **Booking history** — step changes push a history entry and edits within a step replace it, so the
+  browser's Back/Forward walk the steps; the URL remains the single source of truth.
+* **Day / blue hour** — the hero switch is labelled "Blue hour" (not "Night") because the matching render
+  is blue-hour light. The choice is remembered and shared with the 3D page.
+* **Imagery** — six new CGI renders from the same procedural generator (Terrace Room terrace, Cliff Suite
+  plunge pool, villa at blue hour, sea-cave spa, jetty, plus blue-hour variants of the suite and dining
+  table) so each room and section has its own pictures. They remain CGI; see `IMAGE_BRIEFS.md`.

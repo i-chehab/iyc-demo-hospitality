@@ -1,7 +1,9 @@
 # Aelvora — IYC hospitality concept demo
 
-A cinematic, bilingual (English / العربية) website for **Aelvora**, a *fictional* Mediterranean
-cliffside retreat on the invented island of Calvessa, with an accessible, fully simulated booking flow.
+A multi-page, bilingual (English / العربية) website for **Aelvora**, a *fictional* Mediterranean
+cliffside retreat on the invented island of Calvessa: rooms and suites with their own pages, dining, spa,
+experiences, seasonal offers, gallery, the island, FAQ, a 3D terrace model, and an accessible, fully
+simulated booking flow.
 
 > **Concept demo.** The resort, island, people, rates and availability are synthetic. All images are
 > procedurally generated CGI renders, not photographs. Nothing is booked, charged, stored or sent;
@@ -32,31 +34,51 @@ pnpm start            # serve ./out on http://localhost:4176
 pnpm lint             # ESLint (next core-web-vitals + typescript)
 pnpm typecheck        # tsc --noEmit
 pnpm test             # Playwright: unit + desktop + mobile + no-WebGL (needs `pnpm build` first)
+pnpm exec playwright test --workers 2   # on a small machine
 node scripts/measure.mjs       # compressed JS/CSS/image sizes of ./out
 node scripts/screenshots.mjs   # regenerate docs/screenshots (needs `pnpm start` running)
 ```
 
-Routes: `/` (language gateway — remembers the last choice, else follows the browser), `/en/`, `/ar/`,
-`/en/stay/`, `/ar/stay/`. Booking state is kept in the query string, e.g.
-`/en/stay/?in=2027-05-12&out=2027-05-16&a=2&c=1&room=sea-suite&board=half&x=sail&step=4`.
-`?light=night` opens the home page in the evening lighting.
+Routes (each under `/en/` and `/ar/`; `/` is a language gateway that remembers the last choice):
+
+| Path | Page |
+|---|---|
+| `/` | Home: hero (day / blue hour), rooms, dining, spa, a day at Aelvora, experiences, offers, gallery, 3D teaser, island |
+| `/rooms/` | Rooms & suites listing + comparison table |
+| `/rooms/terrace-room/` · `sea-suite/` · `cliff-suite/` · `villa-calvessa/` | Room detail: gallery, facts, amenities, seasonal rate table, date form → booking |
+| `/dining/` · `/spa/` · `/experiences/` | Restaurant Salina, sea-cave spa, experiences (extras link into the booking flow) |
+| `/offers/` | Three illustrative offers with terms; each opens the booking review with the offer applied |
+| `/gallery/` | Filterable gallery with lightbox |
+| `/explore/` | three.js terrace maquette (lazy) with SVG site-plan fallback |
+| `/island/` | The house, the (fictional) island, getting here, seasons, amenities |
+| `/faq/` | Questions & answers |
+| `/stay/` | Booking simulation |
+
+Booking state is kept in the query string, e.g.
+`/en/stay/?in=2027-05-12&out=2027-05-16&a=2&c=1&room=sea-suite&board=half&x=sail&offer=slow-spring&step=4`.
+Step changes create browser-history entries, so Back/Forward walk the steps. `?light=night` opens the home
+page at blue hour. Unknown URLs get a bilingual 404.
 
 Set `NEXT_PUBLIC_SITE_URL` at build time to the public origin so Open Graph URLs are absolute
-(defaults to `http://localhost:4176`). Pages are marked `noindex` on purpose: a fictional resort should
-not appear in search results.
+(defaults to `http://localhost:4176`). Every route sets its own title, description, canonical
+URL and `en`/`ar`/`x-default` alternates. Pages are marked `noindex` on purpose (a fictional resort should
+not appear in search results) and there is no sitemap; remove `robots` in `src/app/[locale]/layout.tsx`
+only after the owner approves publication.
 
 ## Images
 
 ```bash
-# 1. render (bounded, checkpointed: existing PNGs are skipped)
+# 1. render (bounded, checkpointed: existing PNGs are skipped; THREADS=3 leaves a core free)
 BPY_PYTHON=/path/to/python-with-bpy scripts/blender/render-all.sh renders final
 # 2. build responsive AVIF/WebP/JPEG crops, OG image and src/generated/images.ts
+#    (incremental: images whose raw render is absent keep their committed outputs)
 node scripts/build-images.mjs renders
 ```
 
 Raw renders (`renders/`) are git-ignored; the optimised outputs in `public/images` and the manifest are
-committed. If a render is missing, `build-images.mjs` emits a clearly labelled placeholder instead of
-leaving a broken image.
+committed. If a render is missing and no previous output exists, `build-images.mjs` emits a clearly
+labelled placeholder instead of leaving a broken image. All imagery is CGI; see
+[`docs/IMAGE_BRIEFS.md`](docs/IMAGE_BRIEFS.md) for photo-like replacement briefs.
 
 ## Deployment
 
@@ -66,13 +88,16 @@ this repository.
 ## Project layout
 
 ```
-src/app/[locale]/        layout (lang/dir, metadata), home, stay (booking)
+src/app/[locale]/        layout (lang/dir), home and every page route (rooms/[room], dining, spa, …, stay)
 src/app/(root)/          language gateway at /
-src/components/          sections, Picture, Header, Gallery, booking/, explore/ (three.js + plan)
-src/lib/                 rooms & rates, pricing/validation, URL state, site constants
-src/i18n/                en.ts, ar.ts (same shape, type-checked), formatting helpers
+src/app/global-not-found.tsx  bilingual 404
+src/components/          Header, Footer, PageHero/Breadcrumbs, Rooms, Gallery, Feature, Teasers, QuickBook,
+                         booking/, explore/ (three.js + plan)
+src/lib/                 rooms & rates, pricing/validation, offers, URL state, routes, metadata helper
+src/i18n/                en.ts/ar.ts (home + booking) and pages-en.ts/pages-ar.ts (inner pages);
+                         Arabic files are typed against the English shape
 scripts/blender/         procedural scene generator + bounded render script
 scripts/                 image pipeline, measurement, screenshots
 tests/                   Playwright specs
-docs/                    DESIGN.md, REPORT.md, screenshots/
+docs/                    DESIGN.md, REPORT.md, IMAGE_BRIEFS.md, screenshots/
 ```

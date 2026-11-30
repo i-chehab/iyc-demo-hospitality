@@ -9,12 +9,14 @@ interface Props {
   locale: Locale;
   copy: Dict["booking"];
   roomName: string | null;
+  roomHref: string | null;
+  offerName: string | null;
   state: BookingState;
   quote: Quote | null;
 }
 
 /** Indicative price breakdown: sticky aside on wide screens, collapsible bottom sheet on phones. */
-export function Summary({ locale, copy, roomName, state, quote: q }: Props) {
+export function Summary({ locale, copy, roomName, roomHref, offerName, state, quote: q }: Props) {
   const [open, setOpen] = useState(false);
   const [announce, setAnnounce] = useState("");
   const eur = (n: number) => formatEUR(n, locale);
@@ -48,7 +50,7 @@ export function Summary({ locale, copy, roomName, state, quote: q }: Props) {
             {roomName && (
               <>
                 <br />
-                <strong>{roomName}</strong>
+                <strong>{roomHref ? <a href={roomHref}>{roomName}</a> : roomName}</strong>
               </>
             )}
           </p>
@@ -99,6 +101,22 @@ export function Summary({ locale, copy, roomName, state, quote: q }: Props) {
                     <bdi>{eur(q.levy)}</bdi>
                   </td>
                 </tr>
+                {q.offer && offerName && (
+                  <>
+                    <tr className="summary__subtotal">
+                      <th scope="row">{copy.subtotal}</th>
+                      <td>
+                        <bdi>{eur(q.subtotal)}</bdi>
+                      </td>
+                    </tr>
+                    <tr className={`summary__offer${q.offer.discount ? "" : " summary__offer--na"}`} data-testid="offer-line">
+                      <th scope="row">{t(copy.offerLine, { name: offerName })}</th>
+                      <td>
+                        <bdi>{q.offer.discount ? `−${eur(q.offer.discount)}` : "—"}</bdi>
+                      </td>
+                    </tr>
+                  </>
+                )}
               </tbody>
               <tfoot>
                 <tr>

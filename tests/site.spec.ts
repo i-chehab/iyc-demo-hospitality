@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectNoHorizontalOverflow, trackErrors } from "./helpers";
+import { ROUTES, expectNoHorizontalOverflow, trackErrors } from "./helpers";
 
 for (const locale of ["en", "ar"] as const) {
   test(`home renders in ${locale} with disclosure and no console errors @mobile`, async ({ page }) => {
@@ -11,8 +11,10 @@ for (const locale of ["en", "ar"] as const) {
     await expect(page.locator(".disclosure")).toBeVisible();
     await expect(page.locator(".disclosure")).toContainText(locale === "ar" ? "عرض مفاهيمي من IYC" : "IYC concept demo");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(locale === "ar" ? "حيث تنتهي الشرفة" : "Where the terrace ends");
-    // every section is present
-    for (const id of ["suites", "explore", "experiences", "island", "gallery"]) await expect(page.locator(`#${id}`)).toBeAttached();
+    // every home section is present (the 3D model now lives on its own page)
+    for (const id of ["suites", "island", "gallery", "home-dining-title", "home-spa-title", "offers-teaser-title", "exp-teaser-title", "explore-teaser-title"]) {
+      await expect(page.locator(`#${id}`)).toBeAttached();
+    }
     await page.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 700) {
         window.scrollTo(0, y);
@@ -41,20 +43,21 @@ test("root gateway redirects to a language", async ({ page }) => {
   await page.waitForURL(/\/(en|ar)\/$/);
 });
 
-test("day/night switch works with keyboard and swaps the hero render", async ({ page }) => {
+test("day/blue-hour switch works with keyboard and swaps the hero render", async ({ page }) => {
   await page.goto("/en/");
   const day = page.getByRole("radio", { name: "Day" }).first();
-  const night = page.getByRole("radio", { name: "Night" }).first();
+  const night = page.getByRole("radio", { name: "Blue hour" }).first();
   await expect(day).toBeChecked();
   await day.focus();
   await page.keyboard.press("ArrowRight");
   await expect(night).toBeChecked();
   await expect(page.locator(".hero")).toHaveAttribute("data-mode", "night");
   await expect(page.locator(".hero__layer--night img")).toHaveAttribute("alt", /blue hour/);
-  // shared with the 3D section and remembered across reloads
-  await expect(page.locator("#explore")).toHaveAttribute("data-mode", "night");
+  // remembered across reloads and shared with the 3D explore page
   await page.reload();
   await expect(page.locator(".hero")).toHaveAttribute("data-mode", "night");
+  await page.goto("/en/explore/");
+  await expect(page.locator("#explore")).toHaveAttribute("data-mode", "night");
 });
 
 test("language switch keeps the current page and hash", async ({ page }) => {
@@ -69,7 +72,10 @@ test("mobile menu opens, closes with Escape and returns focus @mobile-only @mobi
   const btn = page.getByRole("button", { name: "Menu" });
   await btn.click();
   await expect(btn).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("navigation", { name: "Main" }).first().getByRole("link", { name: "Suites" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Main" }).first();
+  for (const name of ["Rooms & Suites", "Dining", "Spa", "Experiences", "Offers", "The Island", "Gallery", "Explore in 3D", "FAQ", "Book"]) {
+    await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+  }
   await page.keyboard.press("Escape");
   await expect(btn).toHaveAttribute("aria-expanded", "false");
   await expect(btn).toBeFocused();
@@ -106,7 +112,7 @@ test("gallery swipe changes image on touch @mobile-only @mobile", async ({ page 
 });
 
 test("all interactive controls have accessible names; images have alt @mobile", async ({ page }) => {
-  for (const path of ["/en/", "/ar/", "/en/stay/"]) {
+  for (const path of ["/en/", "/ar/", "/en/stay/", "/en/rooms/", "/ar/rooms/cliff-suite/", "/en/offers/", "/en/gallery/", "/ar/spa/", "/en/faq/"]) {
     await page.goto(path);
     const unnamed = await page.evaluate(() =>
       [...document.querySelectorAll("button, a[href], input, select, [role=button]")]
@@ -128,7 +134,19 @@ test("all interactive controls have accessible names; images have alt @mobile", 
 test("no horizontal overflow at 320px in both languages", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
-  for (const path of ["/en/", "/ar/", "/en/stay/?in=2027-05-12&out=2027-05-16&room=sea-suite&step=2", "/ar/stay/?in=2027-05-12&out=2027-05-16&room=sea-suite&step=4"]) {
+  for (const path of [
+    "/en/",
+    "/ar/",
+    "/en/rooms/",
+    "/ar/rooms/villa-calvessa/",
+    "/en/dining/",
+    "/ar/offers/",
+    "/en/gallery/",
+    "/ar/island/",
+    "/en/faq/",
+    "/en/stay/?in=2027-05-12&out=2027-05-16&room=sea-suite&step=2",
+    "/ar/stay/?in=2027-05-12&out=2027-05-16&room=sea-suite&step=4",
+  ]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await expectNoHorizontalOverflow(page);
@@ -149,7 +167,7 @@ test("reduced motion disables transitions", async ({ browser }) => {
 
 test("internal links and assets resolve", async ({ page, request }) => {
   const urls = new Set<string>();
-  for (const path of ["/en/", "/ar/", "/en/stay/", "/ar/stay/"]) {
+  for (const path of ROUTES.flatMap((r) => [`/en/${r}`, `/ar/${r}`])) {
     await page.goto(path);
     const found = await page.evaluate(() => [
       ...[...document.querySelectorAll("a[href]")].map((a) => (a as HTMLAnchorElement).href),
@@ -165,7 +183,7 @@ test("internal links and assets resolve", async ({ page, request }) => {
     if (r.status() >= 400) bad.push(`${r.status()} ${u}`);
   }
   expect(bad).toEqual([]);
-  expect(urls.size).toBeGreaterThan(40);
+  expect(urls.size).toBeGreaterThan(150);
 });
 
 test("inquiry CTA points to iyc.global and opens safely", async ({ page }) => {

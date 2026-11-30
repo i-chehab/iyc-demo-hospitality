@@ -30,7 +30,7 @@ export const ROOMS: readonly Room[] = [
     maxGuests: 3,
     rates: { shoulder: 420, high: 560, peak: 690 },
     sampleInventory: 10,
-    image: "room-terrace",
+    image: "card-terrace-room",
   },
   {
     id: "sea-suite",
@@ -48,7 +48,7 @@ export const ROOMS: readonly Room[] = [
     maxGuests: 4,
     rates: { shoulder: 890, high: 1150, peak: 1380 },
     sampleInventory: 4,
-    image: "room-cliff-suite",
+    image: "card-cliff-suite",
   },
   {
     id: "villa-calvessa",
@@ -57,7 +57,7 @@ export const ROOMS: readonly Room[] = [
     maxGuests: 6,
     rates: { shoulder: 1900, high: 2400, peak: 2900 },
     sampleInventory: 1,
-    image: "room-villa",
+    image: "card-villa",
   },
 ] as const;
 

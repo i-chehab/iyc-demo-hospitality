@@ -99,7 +99,7 @@ export function Experiences({ locale }: { locale: Locale }) {
   );
 }
 
-export function Island({ locale }: { locale: Locale }) {
+export function Island({ locale, linkLabel }: { locale: Locale; linkLabel?: string }) {
   const d = getDict(locale).island;
   return (
     <section id="island" className="section island" aria-labelledby="island-title">
@@ -121,6 +121,11 @@ export function Island({ locale }: { locale: Locale }) {
             ))}
           </ul>
           <p className="fine-print">{d.mapNote}</p>
+          {linkLabel && (
+            <a className="link-arrow" href={`/${locale}/island/`}>
+              {linkLabel}
+            </a>
+          )}
         </div>
         <figure className="island__map">
           <IslandMap title={d.mapTitle} places={d.places} compass={d.compass} />

@@ -9,7 +9,9 @@ Run with Blender's Python module (bpy 5.3) or the Blender binary:
   python scripts/blender/aelvora.py -- --shot hero --time day --width 480 --samples 16 --out /tmp/hero.png
   blender -b -P scripts/blender/aelvora.py -- --shot suite --width 1920 --samples 192 --out renders/suite.png
 
-Shots: hero (pool terrace), suite (interior), dining (pergola table)
+Shots: hero (pool terrace), suite (interior), dining (pergola table),
+       terrace (Terrace Room private terrace), plunge (Cliff Suite plunge pool),
+       spa (sea-cave grotto), jetty (private jetty with a wooden boat)
 Times: day, night (night = blue-hour lighting with practical lights on)
 """
 
@@ -26,7 +28,7 @@ from mathutils import Vector, noise
 # ---------------------------------------------------------------- args
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
-ap.add_argument("--shot", default="hero", choices=["hero", "suite", "dining"])
+ap.add_argument("--shot", default="hero", choices=["hero", "suite", "dining", "terrace", "plunge", "villa", "spa", "jetty"])
 ap.add_argument("--time", default="day", choices=["day", "night"])
 ap.add_argument("--width", type=int, default=480)
 ap.add_argument("--aspect", type=float, default=16 / 9)
@@ -39,7 +41,8 @@ args = ap.parse_args(argv)
 random.seed(7)
 T0 = time.time()
 NIGHT = args.time == "night"
-SEA_Z = -28.0
+# the sea sits far below the clifftop terraces, but at the spa grotto and the jetty it is close
+SEA_Z = {"spa": -1.1, "jetty": -0.05}.get(args.shot, -28.0)
 
 
 def log(*a):
@@ -524,7 +527,7 @@ def build_sea():
     return o
 
 
-def build_far_land():
+def build_far_land(headland=True):
     hz = (0.62, 0.52, 0.46) if not NIGHT else (0.03, 0.05, 0.09)
     land = mat_rock("far_land", (0.30, 0.28, 0.22))
     add_haze(land, hz, 420.0, strength=1.6 if not NIGHT else 0.6, max_fac=0.9)
@@ -535,11 +538,14 @@ def build_far_land():
         base = ridge * 42 + fbm(x, y, 0.015) * 10 + fbm(x, y, 0.06) * 2
         edge = min(1.0, max(0.0, (x - 25) / 30.0))
         return SEA_Z - 6 + max(0.0, base) * edge
-    grid_terrain("headland", 20, 320, 60, 520, 90, 120, hf_head, land)
+    if not headland:
+        hf_head = None
+    else:
+        grid_terrain("headland", 20, 320, 60, 520, 90, 120, hf_head, land)
     village = mat_plaster("village", (0.82, 0.78, 0.70))
     add_haze(village, hz, 420.0, strength=1.6 if not NIGHT else 0.6, max_fac=0.85)
     rnd = random.Random(3)
-    for k in range(38):
+    for k in range(38 if hf_head else 0):
         x = rnd.uniform(60, 140)
         y = rnd.uniform(110, 220)
         z = hf_head(x, y)
@@ -957,6 +963,350 @@ def build_suite():
         add_point("pendant_l", (-1.4, -0.3, H - 0.9), 60, WARM_LIGHT, 0.1)
 
 
+
+# ---------------------------------------------------------------- additional shots (v2)
+
+
+def mat_sea_near(name="sea_near"):
+    """Shallow, clearer water for close-up shots (grotto mouth, jetty)."""
+    m, nt, p = new_mat(name)
+    p.inputs["Base Color"].default_value = (0.01, 0.07, 0.09, 1)
+    p.inputs["Roughness"].default_value = 0.06
+    p.inputs["Specular IOR Level"].default_value = 0.6
+    v = coords(nt, (1.0, 1.4, 1.0))
+    n1 = node(nt, "ShaderNodeTexNoise", Scale=0.9, Detail=6.0, Roughness=0.6, Distortion=0.6)
+    nt.links.new(v, n1.inputs["Vector"])
+    n2 = node(nt, "ShaderNodeTexWave", wave_type="BANDS", Scale=1.6, Distortion=5.0, Detail=3.0)
+    nt.links.new(v, n2.inputs["Vector"])
+    mix = node(nt, "ShaderNodeMath", operation="ADD")
+    nt.links.new(n1.outputs["Fac"], mix.inputs[0])
+    nt.links.new(n2.outputs["Fac"], mix.inputs[1])
+    add_bump(nt, p, mix.outputs[0], strength=0.22, distance=0.12)
+    return m
+
+
+def local_sea(z, mat):
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=30000)
+    return from_bm("sea_local", bm, mat, (0, 0, z))
+
+
+def daybed(name, x0, y0, x1, y1, h=0.42):
+    box_minmax(name + "_plinth", (x0, y0, 0.0), (x1, y1, h), M["lime_warm"], bev=0.05)
+    box_minmax(name + "_mat", (x0 + 0.04, y0 + 0.04, h), (x1 - 0.04, y1 - 0.04, h + 0.14), M["linen"], bev=0.05)
+    rnd = random.Random(len(name))
+    n = max(2, int((y1 - y0) / 0.62))
+    for i in range(n):
+        y = y0 + 0.35 + i * (y1 - y0 - 0.7) / max(1, n - 1)
+        m = [M["linen_sand"], M["towel"], M["linen"]][i % 3]
+        p = box(f"{name}_pil{i}", (x0 + 0.2, y, h + 0.38), (0.2, 0.5, 0.46), m, bev=0.09,
+                rot=(rnd.uniform(-0.08, 0.08), math.radians(-14), 0))
+        sp = p.modifiers.new("sub", "SUBSURF")
+        sp.levels = sp.render_levels = 2
+
+
+def bougain_cluster(prefix, cx, cy, cz, rad, axis="x", seed=11):
+    rnd = random.Random(seed)
+    for k in range(int(70 * rad)):
+        a = cx + (rnd.uniform(0.0, 0.3) if axis == "x" else rnd.gauss(0, rad * 0.55))
+        b = cy + (rnd.gauss(0, rad * 0.55) if axis == "x" else rnd.uniform(0.0, 0.3))
+        z = cz - abs(rnd.gauss(0, rad * 0.8)) + rad * 0.4
+        r = rnd.uniform(0.06, 0.14)
+        mat = M["bougain"] if rnd.random() < 0.7 else M["olive"]
+        s = sphere(f"{prefix}{k}", (a, b, z), r, mat, sub=2, scale=(0.9, 1.1, 1.0))
+        displace(s, r * 0.35, 0.06)
+
+
+def build_terrace_room():
+    """Private terrace of a Terrace Room: built-in daybed, arched door, pergola shade, sea beyond."""
+    L = M["lime"]
+    box_minmax("t_cliff", (-40, -30, SEA_Z), (40, 3.6, -0.32), M["rock"], bev=0)
+    box_minmax("t_deck", (-4.6, -4.5, -0.3), (5.0, 3.4, 0.0), M["deck"], bev=0)
+    box_minmax("t_parapet", (-4.6, 3.0, 0.0), (5.0, 3.42, 0.92), L, bev=0.04)
+    box_minmax("t_parapet_cap", (-4.65, 2.96, 0.92), (5.05, 3.46, 0.98), M["coping"], bev=0.015)
+    wall = box_minmax("t_wall", (-5.2, -4.5, 0.0), (-4.0, 3.42, 3.5), L, bev=0.03)
+    c = arch_prism("t_door", 1.5, 2.65, 1.6)
+    c.location = (-4.0, -2.35, 0.0)
+    c.rotation_euler = (0, 0, math.pi / 2)
+    cut(wall, c)
+    box_minmax("t_door_back", (-5.3, -3.2, 0.0), (-5.1, -1.5, 2.8), M["shadow_int"], bev=0)
+    box_minmax("t_door_sill", (-4.7, -3.15, 0.0), (-4.0, -1.55, 0.05), M["coping"], bev=0.01)
+    # sheer curtain inside the door
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=40, y_segments=24, size=1.0)
+    for v in bm.verts:
+        u, w = v.co.x, v.co.y
+        v.co = Vector((-4.75 + math.cos(u * 20) * 0.04, -2.75 + u * 0.4 + math.sin(u * 20) * 0.03, 1.3 + w * 1.3))
+    from_bm("t_curtain", bm, M["sheer"], smooth=True)
+    # back wall behind the camera side keeps the bounce light warm
+    box_minmax("t_backwall", (-5.2, -5.0, 0.0), (5.0, -4.5, 3.5), L, bev=0)
+    daybed("t_daybed", -4.0, -0.6, -2.85, 2.6)
+    # pergola: oak beams over the daybed, slats cast stripes
+    W = M["oak"]
+    for y in (-4.4, 2.85):
+        box(f"t_post{y}", (1.9, y, 1.5), (0.18, 0.18, 3.0), W, bev=0.01)
+    box("t_beam", (1.9, -0.8, 3.08), (0.22, 7.6, 0.22), W, bev=0.01)
+    for i in range(16):
+        y = -4.3 + i * 0.47
+        box(f"t_slat{i}", (-1.1, y, 3.26), (6.4, 0.07, 0.14), W, bev=0.005)
+    # side table, carafe, lemons, a book
+    cyl("t_table", (-2.45, 1.95, 0.22), 0.26, 0.44, M["coping"], seg=40)
+    cyl("t_carafe", (-2.5, 1.9, 0.58), 0.06, 0.28, M["glass"], r2=0.04, seg=32)
+    cyl("t_tumbler", (-2.32, 2.05, 0.5), 0.035, 0.1, M["tumbler"], seg=24)
+    for k in range(3):
+        sphere(f"t_lemon{k}", (-2.42 + k * 0.07, 1.78, 0.48), 0.038, M["lemon"], sub=2, scale=(1, 1, 0.85))
+    box("t_book", (-3.2, 0.9, 0.63), (0.24, 0.17, 0.035), M["ceramic_blue"], bev=0.004, rot=(0, 0, 0.3))
+    # low armchairs facing the sea
+    for i, (x, y) in enumerate([(0.6, 1.2), (2.9, 1.5)]):
+        box(f"t_chair{i}", (x, y, 0.22), (0.8, 0.8, 0.44), M["linen_sand"], bev=0.07)
+        box(f"t_chair_c{i}", (x, y + 0.05, 0.48), (0.74, 0.7, 0.12), M["linen"], bev=0.05)
+        box(f"t_chair_b{i}", (x, y - 0.36, 0.78), (0.76, 0.16, 0.62), M["linen_sand"], bev=0.07,
+            rot=(math.radians(12), 0, 0))
+    cyl("t_low_table", (1.75, 1.95, 0.2), 0.42, 0.4, M["teak"], seg=40)
+    cyl("t_bowl", (1.75, 1.95, 0.44), 0.14, 0.08, M["ceramic"], r2=0.18, seg=36)
+    pot("t_pot_a", 4.4, 2.5, 0.36, 0.72, "agave")
+    pot("t_pot_b", -3.6, -3.8, 0.3, 0.6, "herbs")
+    bougain_cluster("t_bg", -4.0, 0.8, 3.4, 1.1, axis="x", seed=13)
+    bougain_cluster("t_bgb", -3.9, 2.7, 3.2, 0.7, axis="x", seed=17)
+    build_far_land()
+    if NIGHT:
+        add_area("t_door_glow", (-4.9, -2.35, 2.0), (0, math.radians(90), 0), 1.2, 160, WARM_LIGHT)
+
+
+def build_plunge():
+    """Lower terrace of a Cliff Suite: heated plunge pool with a vanishing edge, upper level behind."""
+    L = M["lime"]
+    box_minmax("p_cliff", (-40, -30, SEA_Z), (40, 3.4, -0.32), M["rock"], bev=0)
+    D = M["deck"]
+    X0, X1 = -1.4, 2.8  # pool extent in x
+    box_minmax("p_deck_back", (-5.2, -6.0, -0.3), (7.0, 0.6, 0.0), D, bev=0)
+    box_minmax("p_deck_l", (-5.2, 0.6, -0.3), (X0, 3.3, 0.0), D, bev=0)
+    box_minmax("p_deck_r", (X1, 0.6, -0.3), (7.0, 3.3, 0.0), D, bev=0)
+    C = M["coping"]
+    box_minmax("p_cop_f", (X0 - 0.25, 0.35, -0.02), (X1 + 0.25, 0.6, 0.04), C, bev=0.012)
+    box_minmax("p_cop_l", (X0 - 0.25, 0.6, -0.02), (X0, 2.9, 0.04), C, bev=0.012)
+    box_minmax("p_cop_r", (X1, 0.6, -0.02), (X1 + 0.25, 2.9, 0.04), C, bev=0.012)
+    P = M["pooltile"]
+    box_minmax("p_floor", (X0, 0.6, -1.2), (X1, 2.95, -1.1), P, bev=0)
+    box_minmax("p_wall_f", (X0, 0.55, -1.2), (X1, 0.6, -0.02), P, bev=0)
+    box_minmax("p_wall_l", (X0 - 0.05, 0.6, -1.2), (X0, 2.95, -0.02), P, bev=0)
+    box_minmax("p_wall_r", (X1, 0.6, -1.2), (X1 + 0.05, 2.95, -0.02), P, bev=0)
+    box_minmax("p_lip", (X0 - 0.05, 2.95, -1.2), (X1 + 0.05, 3.05, -0.08), C, bev=0.006)
+    box_minmax("p_catch", (X0 - 0.2, 3.05, -0.9), (X1 + 0.2, 3.4, -0.7), P, bev=0)
+    box_minmax("p_water", (X0, 0.6, -1.1), (X1, 3.04, -0.06), M["water"], bev=0)
+    box_minmax("p_right_wall", (6.6, 0.6, 0.0), (7.0, 3.3, 0.95), L, bev=0.03)
+    # upper level of the suite on the left, with an arch facing the pool and an outside stair
+    up = box_minmax("p_upper", (-9.0, -9.0, 0.0), (-2.4, 3.3, 3.6), L, bev=0.03)
+    for i, y in enumerate([-3.2, 0.4]):
+        c = arch_prism(f"p_arch{i}", 2.0, 2.8, 1.6)
+        c.location = (-2.4, y, 0.0)
+        c.rotation_euler = (0, 0, math.pi / 2)
+        cut(up, c)
+        box_minmax(f"p_arch_back{i}", (-3.35, y - 1.2, 0.0), (-3.15, y + 1.2, 3.0), M["shadow_int"], bev=0)
+        box_minmax(f"p_arch_sill{i}", (-3.15, y - 1.0, 0.0), (-2.4, y + 1.0, 0.05), C, bev=0.01)
+        if NIGHT:
+            add_area(f"p_arch_l{i}", (-3.0, y, 2.2), (0, math.radians(90), 0), 1.4, 120, WARM_LIGHT)
+    box_minmax("p_parapet_up", (-9.0, -9.0, 3.6), (-2.4, 3.3, 4.4), L, bev=0.03)
+    for i in range(8):
+        box_minmax(f"p_step{i}", (-2.4, -8.6 + i * 0.42, 0.0), (-1.2, -8.18 + i * 0.42, 0.44 + i * 0.44), L, bev=0.02)
+    # two loungers and a low table between them
+    lounger("p_lounger_a", 4.3, 0.9, math.radians(-4))
+    lounger("p_lounger_b", 5.9, 0.8, math.radians(5))
+    box("p_side", (5.1, 1.4, 0.2), (0.38, 0.38, 0.4), M["teak"], bev=0.01)
+    cyl("p_glass_a", (5.05, 1.45, 0.46), 0.035, 0.11, M["tumbler"], seg=24)
+    cyl("p_glass_b", (5.17, 1.33, 0.46), 0.035, 0.11, M["tumbler"], seg=24)
+    pot("p_pot_a", 6.3, -1.6, 0.34, 0.7, "agave")
+    pot("p_pot_b", -1.9, 2.6, 0.3, 0.6, "herbs")
+    bougain_cluster("p_bg", -2.45, -1.4, 3.9, 1.0, axis="x", seed=23)
+    bougain_cluster("p_bg2", -2.45, 2.2, 3.6, 0.7, axis="x", seed=29)
+    box("p_lantern", (X1 + 0.5, 0.15, 0.2), (0.22, 0.22, 0.4), C, bev=0.02)
+    box("p_lantern_g", (X1 + 0.5, 0.15, 0.22), (0.17, 0.23, 0.26), M["warm_glow"] if NIGHT else M["glass"], bev=0)
+    for i, x in enumerate([X0 + 1.0, X1 - 1.0]):
+        cyl(f"p_uwl{i}", (x, 0.62, -0.5), 0.07, 0.02, M["warm_glow"] if NIGHT else M["brass"], rot=(math.pi / 2, 0, 0))
+        if NIGHT:
+            add_point(f"p_uwl_l{i}", (x, 0.85, -0.6), 90, (0.75, 0.95, 1.0), 0.15)
+    if NIGHT:
+        add_point("p_lantern_l", (X1 + 0.5, 0.15, 0.5), 18, WARM_LIGHT, 0.05)
+        for i, y in enumerate([-6.5, -4.6]):
+            box(f"p_sconce{i}", (-2.32, y, 2.5), (0.16, 0.22, 0.32), M["iron"], bev=0.01)
+            box(f"p_sconce_g{i}", (-2.25, y, 2.5), (0.06, 0.16, 0.22), M["warm_glow"], bev=0)
+            add_point(f"p_sconce_l{i}", (-2.0, y, 2.5), 30, WARM_LIGHT, 0.05)
+    build_far_land()
+
+
+def build_spa():
+    """Sea-cave spa: a limestone grotto at water level with a salt pool, opening onto the sea."""
+    rock = mat_rock("grotto_rock", (0.50, 0.44, 0.36))
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=96, v_segments=48, radius=1.0)
+    bmesh.ops.scale(bm, vec=(8.5, 10.0, 5.2), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=(0, 0, 0.4), verts=bm.verts)
+    # carve the sea-facing mouth and drop everything below the floor line
+    kill = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        mouth = c.y > 4.0 and abs(c.x) < 3.4 + max(0.0, (2.6 - c.z)) * 0.5 and c.z < 3.4
+        if mouth or c.z < -1.6:
+            kill.append(f)
+    bmesh.ops.delete(bm, geom=kill, context="FACES")
+    bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    cave = from_bm("grotto", bm, rock, smooth=True)
+    s = cave.modifiers.new("solid", "SOLIDIFY")
+    s.thickness = 0.6
+    sub = cave.modifiers.new("sub", "SUBSURF")
+    sub.levels = sub.render_levels = 1
+    displace(cave, 0.9, 1.6, depth=2)
+    displace(cave, 0.25, 0.35, depth=2)
+    # stone floor and terrace around the salt pool
+    floor = M["deck"]
+    box_minmax("g_floor_back", (-8, -10, -1.0), (8, -2.6, 0.0), floor, bev=0)
+    box_minmax("g_floor_l", (-8, -2.6, -1.0), (-2.4, 5.5, 0.0), floor, bev=0)
+    box_minmax("g_floor_r", (2.2, -2.6, -1.0), (8, 5.5, 0.0), floor, bev=0)
+    C = M["coping"]
+    box_minmax("g_cop_b", (-2.6, -2.8, -0.02), (2.4, -2.6, 0.05), C, bev=0.012)
+    box_minmax("g_cop_l", (-2.6, -2.6, -0.02), (-2.4, 3.6, 0.05), C, bev=0.012)
+    box_minmax("g_cop_r", (2.2, -2.6, -0.02), (2.4, 3.6, 0.05), C, bev=0.012)
+    box_minmax("g_cop_f", (-2.6, 3.4, -0.02), (2.4, 3.6, 0.05), C, bev=0.012)
+    P = M["pooltile"]
+    box_minmax("g_pool_floor", (-2.4, -2.6, -1.3), (2.2, 3.4, -1.2), P, bev=0)
+    box_minmax("g_water", (-2.4, -2.6, -1.2), (2.2, 3.4, -0.08), M["water"], bev=0)
+    for i in range(3):
+        box_minmax(f"g_step{i}", (-2.4, -2.6, -1.2), (2.2, -2.2 + 0.0 + i * -0.13 + 0.35 - i * 0.12, -0.35 - i * 0.3), P, bev=0.01)
+    # rough rock shelf at the mouth, down to the sea
+    def hf(x, y):
+        return -0.15 - max(0.0, y - 5.0) * 0.55 + fbm(x, y, 0.5) * 0.35
+    grid_terrain("g_shelf", -8, 8, 5.0, 9.5, 48, 18, hf, rock)
+    local_sea(SEA_Z, mat_sea_near())
+    # benches with folded towels, lanterns and candles
+    for i, (x, y) in enumerate([(-5.2, -1.0), (-5.2, 1.6)]):
+        box(f"g_bench{i}", (x, y, 0.23), (0.7, 2.0, 0.46), M["lime_warm"], bev=0.04)
+        box(f"g_cush{i}", (x, y, 0.5), (0.64, 1.9, 0.08), M["linen"], bev=0.03)
+    for k in range(4):
+        box(f"g_towel{k}", (-5.25, 2.25, 0.58 + k * 0.07), (0.42, 0.32, 0.07), M["linen"] if k % 2 else M["linen_sand"], bev=0.03)
+    box("g_teak_bench", (4.9, -0.6, 0.23), (0.55, 2.6, 0.06), M["teak"], bev=0.01)
+    for dy in (-1.1, 1.1):
+        box(f"g_tb_leg{dy}", (4.9, -0.6 + dy, 0.1), (0.5, 0.08, 0.2), M["teak"], bev=0.005)
+    cyl("g_bowl", (4.9, -1.4, 0.32), 0.16, 0.08, M["ceramic"], r2=0.2, seg=36)
+    for k in range(5):
+        sphere(f"g_salt{k}", (4.9 + math.cos(k) * 0.07, -1.4 + math.sin(k) * 0.07, 0.37), 0.04, M["ceramic"], sub=1)
+    rnd = random.Random(31)
+    for i, (x, y) in enumerate([(-2.9, -3.2), (2.7, -3.2), (-2.9, 3.9), (2.7, 3.9), (-0.1, -3.3), (-6.8, -3.5), (6.2, -3.0)]):
+        h = rnd.uniform(0.1, 0.22)
+        cyl(f"g_candle{i}", (x, y, h / 2), 0.04, h, M["ceramic"], seg=16)
+        sphere(f"g_flame{i}", (x, y, h + 0.025), 0.012, M["candle"], sub=1, scale=(1, 1, 2))
+        add_point(f"g_candle_l{i}", (x, y, h + 0.06), 6.0 if not NIGHT else 9.0, (1.0, 0.55, 0.25), 0.02)
+    # warm cove lights grazing the back wall
+    for i, x in enumerate([-4.5, 0.0, 4.5]):
+        add_point(f"g_cove{i}", (x, -7.0, 0.4), 90, WARM_LIGHT, 0.4)
+    pot("g_pot", -6.0, 3.8, 0.36, 0.7, "agave")
+    build_far_land(headland=False)
+
+
+def boat_hull(name, L=6.4, B=2.0, D=0.8, loc=(0, 0, 0), rot=0.0):
+    """A small double-ended wooden boat (gozzo-style), lofted from elliptic sections."""
+    bm = bmesh.new()
+    rings = []
+    n_len, n_sec = 40, 14
+    for i in range(n_len + 1):
+        t = i / n_len
+        y = (t - 0.5) * L
+        half = (B / 2) * max(0.0, math.sin(math.pi * t)) ** 0.55
+        sheer = D + 0.22 * (2 * t - 1) ** 2  # ends rise
+        ring = []
+        for j in range(n_sec + 1):
+            a = math.pi * j / n_sec  # 0..pi, port to starboard via keel
+            x = -half * math.cos(a)
+            z = sheer - sheer * math.sin(a) * (0.35 + 0.65 * math.sin(math.pi * t) ** 0.4)
+            ring.append(bm.verts.new((x, y, z)))
+        rings.append(ring)
+    for i in range(n_len):
+        for j in range(n_sec):
+            try:
+                bm.faces.new((rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]))
+            except ValueError:
+                pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    hull = from_bm(name, bm, M["hull"], loc, (0, 0, rot), smooth=True)
+    hull.modifiers.new("solid", "SOLIDIFY").thickness = 0.04
+    # gunwale rail, thwarts and a stripe
+    bm2 = bmesh.new()
+    prev = None
+    for i in range(n_len + 1):
+        t = i / n_len
+        half = (B / 2) * max(0.0, math.sin(math.pi * t)) ** 0.55
+        z = D + 0.22 * (2 * t - 1) ** 2
+        y = (t - 0.5) * L
+        cur = (bm2.verts.new((-half - 0.02, y, z + 0.01)), bm2.verts.new((half + 0.02, y, z + 0.01)),
+               bm2.verts.new((-half - 0.02, y, z - 0.09)), bm2.verts.new((half + 0.02, y, z - 0.09)))
+        if prev:
+            for a, b in ((0, 2), (1, 3)):
+                bm2.faces.new((prev[a], cur[a], cur[b], prev[b]))
+        prev = cur
+    from_bm(name + "_rail", bm2, M["teak"], loc, (0, 0, rot))
+    o = bpy.data.objects.new(name + "_grp", None)
+    coll.objects.link(o)
+    o.location = loc
+    o.rotation_euler = (0, 0, rot)
+    for k, ty in enumerate([-1.6, 0.0, 1.4]):
+        half = (B / 2) * max(0.0, math.sin(math.pi * (ty / L + 0.5))) ** 0.55
+        th = box(f"{name}_thwart{k}", (0, ty, D - 0.18), (half * 2 - 0.12, 0.26, 0.05), M["teak"], bev=0.01)
+        th.parent = o
+    cush = box(f"{name}_cushion", (0, 0.0, D - 0.12), (1.2, 0.5, 0.08), M["towel"], bev=0.03)
+    cush.parent = o
+    stripe = box(f"{name}_floor", (0, 0, 0.22), (B * 0.55, L * 0.6, 0.03), M["teak"], bev=0.005)
+    stripe.parent = o
+    return hull
+
+
+def build_jetty():
+    """The private jetty below the cliff: stone quay, swimming ladder and a wooden boat."""
+    rock = mat_rock("jetty_rock", (0.58, 0.47, 0.35))
+    M["hull"] = mat_simple("hull_paint", (0.80, 0.78, 0.72), rough=0.35, coat=0.4)
+
+    def cliff(x, y):
+        # a steep cliff to the west (negative x) and behind the camera
+        d = -x - 7.0
+        base = 0.0 if d < 0 else min(38.0, d * 3.2)
+        return SEA_Z - 1.5 + base + fbm(x, y, 0.12) * 4.0 * min(1.0, max(0.0, d / 4)) + fbm(x, y, 0.8) * 0.5
+    jc = grid_terrain("j_cliff", -60, -5, -40, 90, 110, 200, cliff, rock)
+    sub = jc.modifiers.new("sub", "SUBSURF")
+    sub.levels = sub.render_levels = 1
+    displace(jc, 1.4, 2.5, depth=2)
+    displace(jc, 0.35, 0.5, depth=2)
+    boulders = random.Random(9)
+    for k in range(22):
+        x = boulders.uniform(-8.5, -5.5)
+        y = boulders.uniform(-6, 40)
+        r = boulders.uniform(0.4, 1.4)
+        s = sphere(f"j_boulder{k}", (x, y, SEA_Z + r * 0.2), r, rock, sub=2, scale=(1.2, 1.0, 0.7))
+        displace(s, r * 0.3, 0.4)
+    # quay: limestone blocks with coping
+    q = M["coping"]
+    box_minmax("j_quay", (-6.0, -12.0, -2.0), (-2.6, 9.0, 0.55), M["lime_warm"], bev=0.04)
+    box_minmax("j_quay_top", (-6.05, -12.0, 0.55), (-2.55, 9.05, 0.66), q, bev=0.02)
+    box_minmax("j_quay_end", (-6.1, 9.0, -2.0), (-2.5, 9.4, 0.66), q, bev=0.03)
+    for i, y in enumerate([-6.0, 0.5, 7.2]):
+        cyl(f"j_bollard{i}", (-2.95, y, 0.86), 0.13, 0.4, M["iron"], seg=24)
+        sphere(f"j_bollard_top{i}", (-2.95, y, 1.06), 0.15, M["iron"], sub=2, scale=(1, 1, 0.6))
+    # swimming ladder
+    for dx in (-0.25, 0.25):
+        cyl(f"j_lad{dx}", (-2.5, 3.6 + dx, 0.0), 0.025, 1.6, M["brass"], seg=12)
+    for k in range(4):
+        cyl(f"j_rung{k}", (-2.48, 3.6, -0.6 + k * 0.32), 0.018, 0.5, M["brass"], seg=12, rot=(math.pi / 2, 0, 0))
+    # boat moored alongside, rope to the bollard
+    boat_hull("j_boat", loc=(-1.35, 1.2, SEA_Z - 0.32), rot=math.radians(3))
+    cyl("j_rope", (-2.2, 0.6, 0.55), 0.015, 1.4, M["linen_sand"], seg=8, rot=(0.3, math.radians(78), 0.2))
+    # towels, a basket and a parasol on the quay
+    box("j_towels", (-4.9, -2.4, 0.72), (0.5, 0.36, 0.12), M["towel"], bev=0.04)
+    cyl("j_basket", (-4.6, -3.2, 0.82), 0.22, 0.32, M["rattan"], r2=0.26, seg=32)
+    for k in range(3):
+        sphere(f"j_lemon{k}", (-4.6 + k * 0.08, -3.2, 1.0), 0.04, M["lemon"], sub=2)
+    # (no parasol: from the quay camera its canopy read as a floating slab)
+    local_sea(SEA_Z, mat_sea_near())
+    build_far_land(headland=False)
+
+
 # ---------------------------------------------------------------- world, lights, camera
 
 
@@ -1054,7 +1404,8 @@ def render_settings():
 
 build_materials()
 render_settings()
-build_sea()
+if args.shot not in ("spa", "jetty"):
+    build_sea()
 
 if args.shot in ("hero", "dining"):
     build_far_land()
@@ -1081,6 +1432,46 @@ if args.shot in ("hero", "dining"):
         add_camera((4.6, -5.6, 2.3), (-3.2, 10.0, -0.45), lens=26, fstop=8, focus=9.0)
     else:
         add_camera((10.5, -7.0, 1.38), (7.5, 3.0, 0.5), lens=30, fstop=4, focus=4.0)
+elif args.shot == "terrace":
+    build_terrace_room()
+    if NIGHT:
+        setup_world(-4.5, 245, 2.2)
+        scene.view_settings.exposure = 1.3
+    else:
+        setup_world(34.0, 42, 0.32)
+        add_sun(34.0, 42, 8.5, (1.0, 0.84, 0.66), angle=0.8)
+        scene.view_settings.exposure = -1.0
+    add_camera((3.6, -3.9, 1.5), (-1.6, 2.8, 0.75), lens=24, fstop=8, focus=5.0)
+elif args.shot == "plunge":
+    build_plunge()
+    if NIGHT:
+        setup_world(-4.5, 245, 2.2)
+        scene.view_settings.exposure = 1.3
+    else:
+        setup_world(7.5, 330, 0.45)
+        add_sun(7.5, 330, 7.0, (1.0, 0.66, 0.40), angle=0.9)
+        scene.view_settings.exposure = -0.75
+    add_camera((3.3, -5.4, 2.15), (-0.6, 6.0, -0.45), lens=24, fstop=8, focus=7.0)
+elif args.shot == "villa":
+    # Villa Calvessa: the same cliff-terrace vocabulary seen from the pool edge at blue hour
+    build_plunge()
+    setup_world(-4.5, 245, 2.2)
+    add_sun(8, 30, 0.08, (0.55, 0.65, 1.0), angle=1.0)
+    scene.view_settings.exposure = 1.35
+    add_camera((4.6, 2.2, 1.25), (-4.0, -3.6, 1.5), lens=24, fstop=5.6, focus=6.5)
+elif args.shot == "spa":
+    build_spa()
+    setup_world(11.0, 8, 0.4)
+    add_sun(11.0, 8, 6.0, (1.0, 0.80, 0.60), angle=0.8)
+    add_area("g_portal", (0.0, 7.0, 1.4), (math.radians(-90), 0, 0), 7.0, 0, (1, 1, 1), size_y=4.0, portal=True)
+    scene.view_settings.exposure = 0.35
+    add_camera((-1.2, -8.2, 1.45), (0.4, 8.0, 0.2), lens=20, fstop=0)
+elif args.shot == "jetty":
+    build_jetty()
+    setup_world(14.0, 75, 0.42)
+    add_sun(14.0, 75, 7.0, (1.0, 0.74, 0.50), angle=0.9)
+    scene.view_settings.exposure = -0.9
+    add_camera((-3.5, -7.8, 1.75), (0.2, 8.0, -0.3), lens=26, fstop=8, focus=9.0)
 elif args.shot == "suite":
     build_suite()
 

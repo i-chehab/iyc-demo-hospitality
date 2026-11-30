@@ -101,7 +101,7 @@ test.describe("pricing", () => {
 
 test.describe("url state", () => {
   test("round-trips and sanitises", () => {
-    const s = { ...base, step: 3 as const, children: 1, board: "half" as const, extras: ["sail" as const] };
+    const s = { ...base, step: 3 as const, children: 1, board: "half" as const, extras: ["sail" as const], offer: "autumn-table" as const };
     expect(parseBookingQuery(bookingQuery(s))).toEqual(s);
     const junk = parseBookingQuery("?in=nope&room=penthouse&a=99&x=sail,hack&step=9&board=all");
     expect(junk.checkIn).toBe("");
@@ -110,5 +110,45 @@ test.describe("url state", () => {
     expect(junk.extras).toEqual(["sail"]);
     expect(junk.step).toBe(4);
     expect(junk.board).toBe("breakfast");
+    expect(junk.offer).toBeNull();
+    expect(parseBookingQuery("?offer=free-stay").offer).toBeNull();
+  });
+});
+
+test.describe("offers", () => {
+  test("seven nights, pay six: every seventh spring night is free", () => {
+    const q = quote({ ...base, checkIn: "2027-05-03", checkOut: "2027-05-10", board: "breakfast", offer: "slow-spring" }, TODAY)!;
+    expect(q.offer).toEqual({ id: "slow-spring", reasons: [], discount: 640 });
+    expect(q.subtotal).toBe(7 * 640 + 7 * 2 * 35 + 2 * 7 * 3.5);
+    expect(q.total).toBe(q.subtotal - 640);
+    // 14 nights → two free nights
+    const q2 = quote({ ...base, checkIn: "2027-04-10", checkOut: "2027-04-24", offer: "slow-spring" }, TODAY)!;
+    expect(q2.offer?.discount).toBe(2 * 640);
+  });
+  test("seven nights, pay six does not apply outside April–May or under 7 nights", () => {
+    const june = quote({ ...base, checkIn: "2027-05-28", checkOut: "2027-06-04", offer: "slow-spring" }, TODAY)!;
+    expect(june.offer?.reasons).toEqual(["months"]);
+    expect(june.offer?.discount).toBe(0);
+    expect(june.total).toBe(june.subtotal);
+    const short = quote({ ...base, offer: "slow-spring" }, TODAY)!;
+    expect(short.offer?.reasons).toEqual(["minNights"]);
+  });
+  test("autumn table: half board at the breakfast price", () => {
+    const i = { ...base, checkIn: "2027-09-27", checkOut: "2027-10-01", roomId: "terrace-room" as const, adults: 2, children: 1, board: "half" as const, offer: "autumn-table" as const };
+    const q = quote(i, TODAY)!;
+    expect(q.offer?.discount).toBe(4 * (2 * 60 + 1 * 27));
+    expect(quote({ ...i, board: "breakfast" }, TODAY)!.offer?.reasons).toEqual(["board"]);
+  });
+  test("arrive by sea: transfer included for Cliff Suite and Villa stays of 4+ nights", () => {
+    const i = { ...base, checkIn: "2027-06-14", checkOut: "2027-06-18", roomId: "cliff-suite" as const, extras: ["transfer" as const], offer: "arrive-by-sea" as const };
+    expect(quote(i, TODAY)!.offer?.discount).toBe(240);
+    expect(quote({ ...i, extras: [] }, TODAY)!.offer?.reasons).toEqual(["transfer"]);
+    expect(quote({ ...i, roomId: "sea-suite" }, TODAY)!.offer?.reasons).toEqual(["room"]);
+    expect(quote({ ...i, checkOut: "2027-06-16" }, TODAY)!.offer?.reasons).toEqual(["minNights"]);
+  });
+  test("no offer means no offer line and total equals subtotal", () => {
+    const q = quote(base, TODAY)!;
+    expect(q.offer).toBeNull();
+    expect(q.total).toBe(q.subtotal);
   });
 });

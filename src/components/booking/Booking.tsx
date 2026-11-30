@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { formatDate, formatEUR, guestsLabel, nightsLabel, t, type Dict, type Locale } from "@/i18n";
+import { formatDate, formatEUR, guestsLabel, nightsLabel, t, type Dict, type Locale, type PagesDict } from "@/i18n";
 import { BOARD_IDS, EXTRA_IDS, LIMITS, ROOMS, getRoom, type ExtraId, type RoomId } from "@/lib/rooms";
 import { addDays, localToday, nextOpenDate, quote, roomFits, validateRoom, validateStay, type StayError } from "@/lib/pricing";
 import { DEFAULT_STATE, bookingQuery, parseBookingQuery, type BookingState, type Step } from "@/lib/url-state";
@@ -15,6 +15,7 @@ interface Props {
   locale: Locale;
   copy: Dict["booking"];
   rooms: Dict["rooms"];
+  offers: PagesDict["offers"];
 }
 
 function refCode() {
@@ -24,7 +25,7 @@ function refCode() {
   return `AEL-DEMO-${s}`;
 }
 
-export function Booking({ locale, copy, rooms }: Props) {
+export function Booking({ locale, copy, rooms, offers }: Props) {
   const [state, setState] = useState<BookingState>(DEFAULT_STATE);
   const [today, setToday] = useState<string>("");
   const [hydrated, setHydrated] = useState(false);
@@ -33,27 +34,43 @@ export function Booking({ locale, copy, rooms }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const focusOnStep = useRef(false);
+  /** set when a step change should create a browser history entry (Back/Forward walk the steps) */
+  const pushNext = useRef(false);
 
-  // Restore from the URL once on the client (static export: no server-side query access).
+  // Restore from the URL on the client (static export: no server-side query access), and again
+  // whenever the visitor uses the browser's Back/Forward buttons between steps.
   useEffect(() => {
-    const parsed = parseBookingQuery(window.location.search);
-    const td = localToday();
-    let step = parsed.step;
-    if (step > 1 && validateStay(parsed, td).length) step = 1;
-    if (step > 2 && validateRoom(parsed).length) step = 2;
-    /* eslint-disable react-hooks/set-state-in-effect -- one-time hydration from URL and clock */
-    setToday(td);
-    setState({ ...parsed, step });
-    if (step !== parsed.step && parsed.step > 1) setAttempted({ [step]: true });
-    setHydrated(true);
-    /* eslint-enable react-hooks/set-state-in-effect */
+    const restore = (fromHistory: boolean) => {
+      const parsed = parseBookingQuery(window.location.search);
+      const td = localToday();
+      let step = parsed.step;
+      if (step > 1 && validateStay(parsed, td).length) step = 1;
+      if (step > 2 && validateRoom(parsed).length) step = 2;
+      setToday(td);
+      setState({ ...parsed, step });
+      if (step !== parsed.step && parsed.step > 1) setAttempted({ [step]: true });
+      if (fromHistory) {
+        setDone(null);
+        focusOnStep.current = true;
+      }
+      setHydrated(true);
+    };
+    restore(false);
+    const onPop = () => restore(true);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
 
   // Mirror state into the URL so it survives reloads, sharing and language switches.
+  // Step changes push a history entry; edits within a step replace the current one.
   useEffect(() => {
     if (!hydrated) return;
     const url = `${window.location.pathname}${bookingQuery(state)}`;
-    window.history.replaceState(null, "", url);
+    const push = pushNext.current;
+    pushNext.current = false;
+    if (url === `${window.location.pathname}${window.location.search}`) return;
+    if (push) window.history.pushState(null, "", url);
+    else window.history.replaceState(null, "", url);
   }, [state, hydrated]);
 
   // Move focus to the step heading after a visitor-initiated step change (never on page load).
@@ -70,6 +87,7 @@ export function Booking({ locale, copy, rooms }: Props) {
   const update = (patch: Partial<BookingState>) => setState((s) => ({ ...s, ...patch }));
   const go = (step: Step) => {
     focusOnStep.current = true;
+    pushNext.current = step !== state.step;
     update({ step });
   };
 
@@ -221,6 +239,26 @@ export function Booking({ locale, copy, rooms }: Props) {
                   {t(copy.suggest, { date: `${formatDate(suggestion.in, locale, { day: "numeric", month: "short" })} – ${formatDate(suggestion.out, locale, { day: "numeric", month: "short", year: "numeric" })}` })}
                 </button>
               )}
+            </div>
+          )}
+
+          {state.offer && q?.offer && state.step > 1 && (
+            <div className={`offer-notice${q.offer.reasons.length ? "" : " offer-notice--ok"}`} role="status">
+              {q.offer.reasons.length ? (
+                <>
+                  <p>{t(copy.offerNotApplied, { name: offers.items[state.offer].name })}</p>
+                  <ul>
+                    {q.offer.reasons.map((r) => (
+                      <li key={r}>{copy.offerReasons[r]}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p>{t(copy.offerApplied, { name: offers.items[state.offer].name })}</p>
+              )}
+              <button type="button" className="link-btn" onClick={() => update({ offer: null })}>
+                {copy.removeOffer}
+              </button>
             </div>
           )}
 
@@ -421,6 +459,12 @@ export function Booking({ locale, copy, rooms }: Props) {
                   <dt>{copy.reviewDining}</dt>
                   <dd>{copy.boards[state.board].name}</dd>
                 </div>
+                {state.offer && (
+                  <div>
+                    <dt>{copy.reviewOffer}</dt>
+                    <dd>{offers.items[state.offer].name}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>{copy.reviewExtras}</dt>
                   <dd>{state.extras.length ? state.extras.map((x) => copy.extras[x].name).join(" · ") : copy.none}</dd>
@@ -451,7 +495,15 @@ export function Booking({ locale, copy, rooms }: Props) {
           </div>
         </form>
 
-        <Summary locale={locale} copy={copy} roomName={room ? rooms.items[room.id].name : null} state={state} quote={q} />
+        <Summary
+          locale={locale}
+          copy={copy}
+          roomName={room ? rooms.items[room.id].name : null}
+          roomHref={room ? `/${locale}/rooms/${room.id}/` : null}
+          offerName={state.offer ? offers.items[state.offer].name : null}
+          state={state}
+          quote={q}
+        />
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
 import "../globals.css";
-import { LOCALES, getDict, isLocale, type Locale } from "@/i18n";
+import { LOCALES, getDict, getPages, isLocale, type Locale } from "@/i18n";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Disclosure } from "@/components/Disclosure";
@@ -77,7 +77,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           {d.skip}
         </a>
         <Disclosure locale={locale as Locale} />
-        <Header locale={locale as Locale} nav={d.nav} brand={d.brand} otherLangLabel={d.otherLangLabel} otherLangShort={d.otherLangShort} switchLangAria={d.switchLangAria} />
+        <Header locale={locale as Locale} nav={d.nav} pnav={getPages(locale as Locale).nav} brand={d.brand} otherLangLabel={d.otherLangLabel} otherLangShort={d.otherLangShort} switchLangAria={d.switchLangAria} />
         <main id="main" tabIndex={-1}>
           {children}
         </main>
